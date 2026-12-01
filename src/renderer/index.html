@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Longhand</title>
+    <link rel="stylesheet" href="workbench.css" />
+  </head>
+  <body>
+    <div class="workbench" id="workbench">
+      <div class="titlebar" id="titlebar"><div class="titlebar-title" id="titlebar-title">Longhand</div></div>
+
+      <div class="workbench-body">
+        <!-- Activity bar -->
+        <nav class="activitybar" id="activitybar">
+          <button class="activity-item active codicon codicon-files" id="activity-explorer" data-tooltip="Explorer"></button>
+        </nav>
+
+        <!-- Primary side bar: Explorer -->
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-title">Explorer</div>
+          <div class="explorer" id="explorer">
+            <div class="section-header" id="explorer-section-header">
+              <span class="codicon codicon-chevron-down twistie"></span>
+              <span class="section-title" id="explorer-folder-name">No Folder Opened</span>
+              <div class="section-actions">
+                <button class="action codicon codicon-new-file" data-action="newFile" title="New File..."></button>
+                <button class="action codicon codicon-new-folder" data-action="newFolder" title="New Folder..."></button>
+                <button class="action codicon codicon-refresh" data-action="refresh" title="Refresh Explorer"></button>
+                <button class="action codicon codicon-collapse-all" data-action="collapseAll" title="Collapse Folders in Explorer"></button>
+              </div>
+            </div>
+            <div class="tree" id="explorer-tree" tabindex="0" role="tree"></div>
+            <div class="explorer-empty" id="explorer-empty">
+              <p>You have not yet opened a folder.</p>
+              <button class="button" id="open-folder-button">Open Folder</button>
+            </div>
+          </div>
+        </aside>
+        <div class="sash sash-vertical" id="sidebar-sash"></div>
+
+        <!-- Editor + panel column -->
+        <main class="main-column" id="main-column">
+          <section class="editor-part" id="editor-part">
+            <div class="editor-title" id="editor-title">
+              <div class="tabs" id="tabs" role="tablist"></div>
+              <div class="editor-actions">
+                <button class="action codicon codicon-play" id="run-button" title="Run"></button>
+              </div>
+            </div>
+            <div class="editor-container" id="editor-container"></div>
+            <div class="editor-message" id="editor-message"></div>
+            <div class="watermark" id="watermark">
+              <div class="letterpress">{ }</div>
+              <dl class="watermark-shortcuts" id="watermark-shortcuts"></dl>
+            </div>
+          </section>
+
+          <div class="sash sash-horizontal" id="panel-sash"></div>
+
+          <!-- Panel: Terminal -->
+          <section class="panel" id="panel">
+            <div class="panel-header">
+              <div class="panel-tabs"><span class="panel-tab active">Terminal</span></div>
+              <div class="panel-actions">
+                <select class="terminal-select" id="terminal-select" title="Select Terminal"></select>
+                <button class="action codicon codicon-add" data-action="newTerminal" title="New Terminal (⌃⇧`)"></button>
+                <button class="action codicon codicon-trash" data-action="killTerminal" title="Kill Terminal"></button>
+                <button class="action codicon codicon-chevron-up" data-action="maximize" title="Maximize Panel Size"></button>
+                <button class="action codicon codicon-close" data-action="hidePanel" title="Hide Panel (⌘J)"></button>
+              </div>
+            </div>
+            <div class="terminal-container" id="terminal-container"></div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Status bar -->
+      <footer class="statusbar" id="statusbar">
+        <div class="statusbar-left" id="statusbar-left"></div>
+        <div class="statusbar-right" id="statusbar-right"></div>
+      </footer>
+    </div>
+    <script src="workbench.js"></script>
+  </body>
+</html>

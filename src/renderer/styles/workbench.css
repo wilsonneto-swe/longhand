@@ -1,0 +1,684 @@
+/* Workbench styles — VS Code "Dark+" colours and metrics. */
+
+:root {
+  --sidebar-width: 260px;
+  --panel-height: 280px;
+
+  --focus-border: #007fd4;
+  --fg: #cccccc;
+  --titlebar-bg: #3c3c3c;
+  --activitybar-bg: #333333;
+  --sidebar-bg: #252526;
+  --editor-bg: #1e1e1e;
+  --tabs-bg: #252526;
+  --tab-inactive-bg: #2d2d2d;
+  --panel-bg: #1e1e1e;
+  --panel-border: rgba(128, 128, 128, 0.35);
+  --statusbar-bg: #007acc;
+  --statusbar-nofolder-bg: #68217a;
+  --list-hover: #2a2d2e;
+  --list-active: #04395e;
+  --list-inactive: #37373d;
+  --sash-hover: #007fd4;
+
+  /* Fonts (VS Code defaults per platform) */
+  --ui-font-family: system-ui, 'Ubuntu', 'Droid Sans', sans-serif;
+  --editor-font-family: 'Droid Sans Mono', 'monospace', monospace;
+  --editor-font-size: 14px;
+  --editor-line-height: 19px;
+}
+
+body.platform-darwin {
+  --ui-font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  --editor-font-family: Menlo, Monaco, 'Courier New', monospace;
+  --editor-font-size: 12px;
+  --editor-line-height: 18px;
+}
+
+body.platform-win32 {
+  --ui-font-family: 'Segoe WPC', 'Segoe UI', sans-serif;
+  --editor-font-family: Consolas, 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--editor-bg);
+  color: var(--fg);
+  font-family: var(--ui-font-family);
+  font-size: 13px;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(121, 121, 121, 0.4);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 100, 100, 0.7);
+}
+::-webkit-scrollbar-thumb:active {
+  background: rgba(191, 191, 191, 0.4);
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.workbench {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.titlebar {
+  display: none;
+  flex: 0 0 auto;
+  height: 35px;
+  background: var(--titlebar-bg);
+  color: var(--fg);
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: drag;
+  font-size: 13px;
+}
+body.platform-darwin .titlebar {
+  display: flex;
+}
+.titlebar-title {
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.workbench-body {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------ activity bar */
+
+.activitybar {
+  flex: 0 0 48px;
+  background: var(--activitybar-bg);
+  display: flex;
+  flex-direction: column;
+}
+.activity-item,
+.activity-item.codicon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 24px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.activity-item:hover,
+.activity-item.active {
+  color: #ffffff;
+}
+/* ::after, because codicons draw their glyph with ::before */
+.activity-item.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffff;
+}
+.activity-item:focus-visible {
+  outline: 1px solid var(--focus-border);
+  outline-offset: -1px;
+}
+
+/* ---------------------------------------------------------------- sashes */
+
+.sash {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 4px;
+  background: transparent;
+  transition: background-color 0.1s ease-out;
+}
+.sash-vertical {
+  width: 4px;
+  margin: 0 -2px;
+  cursor: ew-resize;
+}
+.sash-horizontal {
+  height: 4px;
+  margin: -2px 0;
+  cursor: ns-resize;
+}
+.sash:hover,
+.sash.active {
+  background: var(--sash-hover);
+  transition-delay: 0.3s;
+}
+.sash.active {
+  transition-delay: 0s;
+}
+body.sash-dragging-x,
+body.sash-dragging-x * {
+  cursor: ew-resize !important;
+}
+body.sash-dragging-y,
+body.sash-dragging-y * {
+  cursor: ns-resize !important;
+}
+
+/* --------------------------------------------------------------- side bar */
+
+.sidebar {
+  flex: 0 0 var(--sidebar-width);
+  width: var(--sidebar-width);
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-title {
+  flex: 0 0 35px;
+  line-height: 35px;
+  padding-left: 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #bbbbbb;
+  white-space: nowrap;
+}
+
+.explorer {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.section-header {
+  flex: 0 0 22px;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding-right: 8px;
+  color: var(--fg);
+  border-top: 1px solid transparent;
+}
+.section-header .twistie {
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+}
+.explorer.collapsed .section-header .twistie::before {
+  content: '\eab6'; /* chevron-right */
+}
+.explorer.collapsed .tree {
+  display: none;
+}
+.section-title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.section-actions {
+  display: none;
+  gap: 2px;
+}
+.section-header:hover .section-actions,
+.explorer:focus-within .section-actions {
+  display: flex;
+}
+.section-header.no-folder .section-actions {
+  display: none;
+}
+
+.action,
+.action.codicon {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #c5c5c5;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 16px;
+  outline: none;
+}
+.action:hover {
+  background: rgba(90, 93, 94, 0.31);
+}
+.action:focus-visible {
+  outline: 1px solid var(--focus-border);
+}
+
+.explorer-empty {
+  padding: 12px 20px;
+  color: var(--fg);
+}
+.explorer-empty p {
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.button {
+  width: 100%;
+  border: none;
+  border-radius: 2px;
+  padding: 4px 8px;
+  line-height: 18px;
+  background: #0e639c;
+  color: #ffffff;
+  cursor: pointer;
+}
+.button:hover {
+  background: #1177bb;
+}
+
+/* tree */
+.tree {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+  padding-bottom: 12px;
+}
+.tree-row {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--fg);
+  padding-right: 8px;
+}
+.tree-row:hover {
+  background: var(--list-hover);
+}
+.tree-row.selected {
+  background: var(--list-inactive);
+}
+.tree:focus .tree-row.selected {
+  background: var(--list-active);
+  outline: 1px solid var(--focus-border);
+  outline-offset: -1px;
+}
+.twistie {
+  flex: 0 0 16px;
+  width: 16px;
+  text-align: center;
+  font-size: 16px !important;
+  color: #c5c5c5;
+}
+.file-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  margin-right: 6px;
+  font-family: var(--ui-font-family);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  text-align: center;
+  color: #c5c5c5;
+  overflow: hidden;
+}
+.file-icon.codicon {
+  font-size: 14px;
+  font-weight: normal;
+}
+.tree-row .twistie + .tree-label {
+  margin-left: 4px;
+}
+.tree-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-row.editing {
+  background: transparent;
+}
+.tree-input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  border: 1px solid var(--focus-border);
+  background: #3c3c3c;
+  color: var(--fg);
+  font: inherit;
+  padding: 0 4px;
+  outline: none;
+  user-select: text;
+}
+
+/* ------------------------------------------------------------ main column */
+
+.main-column {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-part {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--editor-bg);
+}
+.main-column.panel-maximized .editor-part {
+  display: none;
+}
+
+/* tabs + editor actions (Run button) */
+.editor-title {
+  flex: 0 0 35px;
+  display: flex;
+  background: var(--tabs-bg);
+  min-width: 0;
+}
+.editor-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 4px;
+}
+.tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  background: var(--tabs-bg);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.tabs::-webkit-scrollbar {
+  height: 3px;
+}
+.tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 35px;
+  padding-left: 10px;
+  min-width: 80px;
+  max-width: 260px;
+  background: var(--tab-inactive-bg);
+  color: rgba(255, 255, 255, 0.5);
+  border-right: 1px solid var(--tabs-bg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab.active {
+  background: var(--editor-bg);
+  color: #ffffff;
+}
+.tab .file-icon {
+  margin-right: 6px;
+}
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab.deleted .tab-label {
+  text-decoration: line-through;
+}
+.tab-description {
+  margin-left: 6px;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+.tab-close {
+  font-family: codicon;
+  font-size: 16px;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+}
+.tab-close::before {
+  content: '\ea76'; /* close */
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 5px;
+  visibility: hidden;
+}
+.tab:hover .tab-close::before,
+.tab.active .tab-close::before {
+  visibility: visible;
+}
+.tab-close:hover::before {
+  background: rgba(90, 93, 94, 0.31);
+}
+.tab.dirty .tab-close::before {
+  content: '\ea71'; /* circle-filled */
+  visibility: visible;
+  font-size: 10px;
+}
+.tab.dirty .tab-close:hover::before {
+  content: '\ea76';
+  font-size: 16px;
+}
+
+.editor-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+.editor-container .cm-editor {
+  position: absolute;
+  inset: 0;
+}
+.editor-container .cm-content {
+  user-select: text;
+}
+
+.editor-message {
+  flex: 1 1 auto;
+  padding: 20px;
+  color: var(--fg);
+  user-select: text;
+}
+
+/* empty editor area */
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: none;
+}
+.letterpress {
+  font-family: var(--editor-font-family);
+  font-size: 140px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.05);
+  line-height: 1;
+}
+.watermark-shortcuts {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+  row-gap: 10px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.6);
+}
+.watermark-shortcuts dt {
+  text-align: right;
+}
+.watermark-shortcuts dd {
+  margin: 0;
+}
+.watermark-shortcuts kbd {
+  font-family: var(--ui-font-family);
+  font-size: 11px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.17);
+  border: 1px solid rgba(51, 51, 51, 0.6);
+  border-bottom-color: rgba(68, 68, 68, 0.6);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.36);
+  color: #cccccc;
+}
+
+/* ----------------------------------------------------------------- panel */
+
+.panel {
+  flex: 0 0 var(--panel-height);
+  height: var(--panel-height);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  border-top: 1px solid var(--panel-border);
+  min-height: 0;
+}
+.main-column.panel-maximized .panel {
+  flex: 1 1 auto;
+  height: auto;
+}
+.panel-header {
+  flex: 0 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+.panel-tabs {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+.panel-tab {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: rgba(231, 231, 231, 0.6);
+  padding: 0 4px;
+  margin: 0 6px;
+  line-height: 27px;
+  height: 27px;
+}
+.panel-tab.active {
+  color: #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
+}
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.terminal-select {
+  height: 22px;
+  margin-right: 6px;
+  background: #3c3c3c;
+  color: #f0f0f0;
+  border: 1px solid #3c3c3c;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.terminal-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+.terminal-instance {
+  position: absolute;
+  inset: 0 0 0 20px;
+}
+.terminal-instance .xterm {
+  height: 100%;
+}
+/* xterm's default viewport is black; match the panel instead. */
+.terminal-instance .xterm .xterm-viewport {
+  background-color: var(--panel-bg) !important;
+}
+
+/* ------------------------------------------------------------- status bar */
+
+.statusbar {
+  flex: 0 0 22px;
+  display: flex;
+  justify-content: space-between;
+  background: var(--statusbar-bg);
+  color: #ffffff;
+  font-size: 12px;
+  padding: 0 10px 0 0;
+}
+body.no-folder .statusbar {
+  background: var(--statusbar-nofolder-bg);
+}
+.statusbar-left,
+.statusbar-right {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.statusbar-left {
+  padding-left: 7px;
+}
+.statusbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  margin: 0 2px;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 12px;
+}
+button.statusbar-item {
+  cursor: pointer;
+}
+button.statusbar-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.statusbar-item .codicon {
+  font-size: 14px;
+}

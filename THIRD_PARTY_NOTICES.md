@@ -56,7 +56,7 @@ code font **JetBrains Mono** (© The JetBrains Mono Project Authors,
 | [@codemirror/lang-markdown](https://github.com/codemirror/lang-markdown) | Markdown highlighting | MIT, © Marijn Haverbeke and others |
 | [Excalidraw](https://github.com/excalidraw/excalidraw) (`@excalidraw/excalidraw` 0.18.1) | The drawing editor (see below for its fonts and dependencies) | MIT, © Excalidraw |
 | [React](https://github.com/facebook/react) (`react`, `react-dom`, `scheduler`) | The drawing editor's interface | MIT, © Meta Platforms, Inc. and affiliates |
-| [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian) | The drawing editor's code (its editor, system-design figures and scene handling, shared with the Obsidian plugin) | MIT, © Wilson Neto |
+| [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian) | The drawing editor's code (its editor, system-design figures and scene handling) | MIT, © Wilson Neto |
 
 ## The drawing editor's fonts and dependencies
 

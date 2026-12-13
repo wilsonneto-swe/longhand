@@ -1,10 +1,10 @@
 /**
- * Pure scene helpers: no Obsidian and no Excalidraw at run time, so they load with the plugin and are unit-tested.
+ * Pure scene helpers: no Excalidraw at run time, so they load without the editor's bundle.
  *  - PARSE: a file opens only if it is an Excalidraw scene (`type: "excalidraw"`, an array of elements with an id
  *    and a type, `files` an object). An empty file is a new drawing. Anything else opens read-only (view.ts).
  *  - KEEP-UNKNOWN: a save writes the library's standard JSON and keeps the original's top-level keys it doesn't
- *    know, so data from Excalidraw+ or another tool survives. Its `source` is Excaliboard's address (SOURCE), where
- *    the library would write the page's origin, app://obsidian.md.
+ *    know, so data from another Excalidraw app or tool survives. Its `source` is the host's address (SOURCE), where
+ *    the library would write the page's origin.
  *  - FINGERPRINT: changes whenever the saved file would change (element versions, file ids, the saved appState
  *    keys); scroll, zoom and selection leave it unchanged, so they never cause a save.
  */

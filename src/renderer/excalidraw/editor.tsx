@@ -1,6 +1,6 @@
 /**
- * The heavy half: React and Excalidraw. main.ts loads this module with a dynamic import, which esbuild bundles into
- * main.js as code that runs only when the first drawing opens (LAZY), so Obsidian's startup doesn't evaluate it.
+ * The heavy half: React and Excalidraw, in a bundle of their own that the host loads only when the first drawing
+ * opens (LAZY), so its startup doesn't evaluate them.
  *  - CHECK: checkScene() refuses a drawing that loading would silently shrink (element types this Excalidraw version
  *    doesn't know), so the next save can't lose them; view.ts then opens it read-only.
  *  - NO-NETWORK: the build embeds the fonts and makes Excalidraw's own ways online stay offline (NETWORK_PATCHES in
@@ -14,7 +14,7 @@
  *    top-level keys back unchanged; appState keys other than the four are left out at the next save, as Excalidraw's
  *    own save leaves them out.
  *  - LINKS: every link on a shape is handled here or by the view, never by Excalidraw's window.open, which would
- *    navigate Obsidian's own window for a local-looking link. A link to an element of the drawing scrolls to it,
+ *    navigate the host's own window for a local-looking link. A link to an element of the drawing scrolls to it,
  *    whether Excaliboard or excalidraw.com made it; new ones use excalidraw.com's form, so they work there too.
  *  - FIGURES: the toolbar's system-design figures (figure-tools.tsx) take the places of Excalidraw's diamond and ellipse,
  *    with keys of their own; a figure is Excalidraw's own elements in a group (figures.ts PLAIN).
@@ -39,7 +39,7 @@ import { SAVED_APP_STATE, type SceneData } from './scene';
 export { serializeAsJSON };
 export type Theme = 'light' | 'dark';
 export type Scene = { elements: readonly ExcalidrawElement[]; appState: AppState; files: BinaryFiles };
-/** Where the canvas looks: kept per drawing in the plugin's data (view-state.ts), never in the drawing. */
+/** Where the canvas looks: kept per drawing by the host (view-state.ts), never in the drawing. */
 export type ViewState = { scrollX: number; scrollY: number; zoom: number };
 
 export interface EditorProps {
@@ -65,13 +65,13 @@ export interface EditorProps {
   /** A paste from a web page went in as text, without the pictures that Excalidraw would have downloaded. */
   onWebPicturesLeftOut: () => void;
   /**
-   * Excalidraw's own Open, Save to and Cmd/Ctrl+S, for a page that owns no file (the web version). The plugin leaves
-   * them out: Obsidian owns the file.
+   * Excalidraw's own Open, Save to and Cmd/Ctrl+S, for a page that owns no file (Excaliboard's web version). A host
+   * that owns the file, as Longhand does, leaves them out.
    */
   fileActions?: boolean;
   /**
    * Parts of Excalidraw's interface a host adds, as Excalidraw's own components (MainMenu, Footer, Sidebar): the web
-   * version's boards. The plugin adds none.
+   * version's boards. Longhand adds none.
    */
   children?: ReactNode;
   /** The name of a host's sidebar (see children) to show open from the start. */
@@ -142,7 +142,7 @@ const isTextField = (target: EventTarget | null): boolean =>
   (target instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'range', 'color'].includes(target.type)) ||
   (target instanceof HTMLElement && target.isContentEditable);
 
-// Obsidian owns the file, so Excalidraw's own open and save are hidden; image export stays.
+// The host owns the file, so Excalidraw's own open and save are hidden; image export stays.
 const UI_OPTIONS: Partial<UIOptions> = { canvasActions: { loadScene: false, saveToActiveFile: false } };
 // A page that owns no file (fileActions) keeps all of Excalidraw's canvas actions.
 const FILE_UI_OPTIONS: Partial<UIOptions> = { canvasActions: {} };
@@ -165,9 +165,8 @@ const EXCALIDRAW_COM = 'https://excalidraw.com/';
 
 /**
  * LINKS: the element or group a link points to, when it points into the drawing it is in: a link made here (this app's
- * address, as Excalidraw makes them, or excalidraw.com's) or on excalidraw.com. A link into another scene, on
- * Excalidraw+ (`/s/...`) or shared from excalidraw.com (`#json=...`), isn't one: it opens in the browser, as it does on
- * excalidraw.com.
+ * address, as Excalidraw makes them, or excalidraw.com's) or on excalidraw.com. A link into another scene (`/s/...`,
+ * or shared from excalidraw.com: `#json=...`) isn't one: it opens in the browser, as it does on excalidraw.com.
  */
 export function linkedElementId(link: string): string | null {
   try {
@@ -181,7 +180,7 @@ export function linkedElementId(link: string): string | null {
 
 /**
  * The canvas area Excalidraw's toolbar and panels leave free, as its own "Zoom to fit" measures it, but relative to the
- * editor rather than the window, which also holds Obsidian's tabs. Excalidraw puts its toolbar at the top, or at the
+ * editor rather than the window, which also holds the host's tabs. Excalidraw puts its toolbar at the top, or at the
  * bottom in its phone layout (a phone, or a narrow tab), so each bar counts on the side it is on.
  */
 function freeArea(container: HTMLElement): { top: number; right: number; bottom: number; left: number } {

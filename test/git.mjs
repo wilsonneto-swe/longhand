@@ -54,6 +54,28 @@ await step('lists staged and unstaged changes, with letters in the explorer and 
   assert.deepEqual(letters.sort(), ['hello.py=M', 'notes.md=U', 'util.js=M']);
 });
 
+await step('dims what git ignores in the explorer: folders, files, and what is inside them', async () => {
+  // .git/info/exclude ignores like a .gitignore without adding a change to the later steps.
+  fs.mkdirSync(path.join(workspace, '.git', 'info'), { recursive: true });
+  fs.appendFileSync(path.join(workspace, '.git', 'info', 'exclude'), '\nbuild/\n*.log\n');
+  fs.mkdirSync(file('build'), { recursive: true });
+  fs.writeFileSync(file('build', 'out.js'), 'console.log(1);\n');
+  fs.writeFileSync(file('debug.log'), 'log\n');
+  const row = (p) => `#explorer-tree .tree-row[data-path="${p}"]`;
+  const ignored = (p) => page.$eval(row(p), (el) => el.classList.contains('git-ignored')).catch(() => null);
+  await page.click('#activity-scm'); // reads the status again
+  await page.click('#activity-explorer');
+  await waitFor(async () => (await ignored(file('build'))) === true && (await ignored(file('debug.log'))) === true, 'ignored folder and file dimmed');
+  assert.equal(await ignored(file('util.js')), false, 'a tracked file is not dimmed');
+  assert.equal(await page.$eval(`${row(file('build'))} .tree-label`, (el) => getComputedStyle(el).color), 'rgb(138, 144, 160)');
+  await page.click(row(file('build')));
+  await waitFor(async () => (await ignored(file('build', 'out.js'))) === true, 'a file inside the ignored folder is dimmed');
+  assert.equal(await badge(), '3', 'ignored files are not changes');
+  await page.click(row(file('build')));
+  fs.rmSync(file('build'), { recursive: true });
+  fs.rmSync(file('debug.log'));
+});
+
 await step('marks the changed lines in the editor, and follows the edits', async () => {
   await call('open_file', { path: file('util.js') });
   await waitFor(async () => (await marks()).length === 1, 'one changed line');

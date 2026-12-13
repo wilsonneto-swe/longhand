@@ -107,7 +107,7 @@ export async function launch({ files = {}, git = false, userData, args, workspac
     throw new Error(`Timed out: ${message}`);
   };
   ctx.isVisible = (selector) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), selector);
-  ctx.terminalText = () => page.evaluate(() => document.querySelector('.terminal-instance:not(.hidden) .xterm-rows')?.textContent || '');
+  ctx.terminalText = () => page.evaluate(() => document.querySelector('.terminal-instance:not(.hidden)')?.screenText?.() || '');
   ctx.file = (...parts) => path.join(workspace, ...parts);
   ctx.openFromExplorer = async (name) => {
     await page.click(`.tree-row[data-path$="${path.sep}${name}"]`);

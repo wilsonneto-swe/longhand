@@ -1,6 +1,7 @@
 # Third-party notices
 
-Longhand is MIT-licensed (see [LICENSE](LICENSE)). It is built on the open-source projects below.
+Longhand is licensed under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE)). It is
+built on the open-source projects below, which keep their own licenses.
 They are installed from npm and bundled into the app when it is built; their full license texts
 ship inside each package in `node_modules`.
 
@@ -29,7 +30,7 @@ code font **JetBrains Mono** (© The JetBrains Mono Project Authors,
 | --- | --- | --- |
 | [Electron](https://github.com/electron/electron) | Desktop app runtime | MIT, © Electron contributors / GitHub Inc. |
 | [CodeMirror 6](https://codemirror.net) (`@codemirror/*`, `@lezer/*`) | Text editor and syntax highlighting | MIT, © Marijn Haverbeke and others |
-| [xterm.js](https://github.com/xtermjs/xterm.js) (`@xterm/xterm`, `@xterm/addon-fit`) | Terminal rendering | MIT, © The xterm.js authors |
+| [xterm.js](https://github.com/xtermjs/xterm.js) (`@xterm/xterm` and its fit, Unicode 11 and WebGL add-ons) | Terminal rendering | MIT, © The xterm.js authors |
 | [node-pty](https://github.com/microsoft/node-pty) | Pseudo-terminals for the shell | MIT, © Microsoft Corporation and others |
 | [@codemirror/lsp-client](https://github.com/codemirror/lsp-client), [@codemirror/merge](https://github.com/codemirror/merge) | Language server client, diffs | MIT, © Marijn Haverbeke and others |
 | [ws](https://github.com/websockets/ws) | WebSocket server for Claude Code's IDE connection | MIT, © Einar Otto Stangvik and others |

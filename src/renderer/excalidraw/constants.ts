@@ -1,7 +1,7 @@
 /**
- * Longhand's names for the drawing editor, which comes from Excaliboard (the Excalidraw plugin for Obsidian,
- * github.com/wilsonneto-swe/excaliboard-obsidian): its editor, figures and scene handling are shared with it as they
- * are, and this module replaces its plugin constants.
+ * Longhand's names for the drawing editor, which comes from Excaliboard
+ * (github.com/wilsonneto-swe/excaliboard-obsidian): its editor, figures and scene handling are shared with it as they
+ * are, and this module replaces its constants.
  */
 
 /** What a drawing's `source` names when Longhand writes it, as excalidraw.com names its own address. */

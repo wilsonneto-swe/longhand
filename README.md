@@ -4,7 +4,8 @@
 
 <p align="center">
 A quiet, dark code editor for people who still write code by hand.<br>
-Real language servers, debuggers, git, databases and HTTP requests, with <b>no AI inside</b>:<br>
+Real language servers, debuggers, git, databases, HTTP requests, Markdown with Mermaid, and<br>
+drawings, with <b>no AI inside</b>:<br>
 coding agents connect from the outside and work where you can see them.
 </p>
 
@@ -18,7 +19,8 @@ bottom panel. It aims to be small, fast and readable, and to stay out of your wa
 - [Install and run](#install-and-run)
 - [A tour](#a-tour): [search](#search-k) · [source control](#source-control-and-worktrees) ·
   [running and debugging](#running-and-debugging) · [HTTP requests](#http-requests) ·
-  [databases](#databases) · [Redis](#redis) · [agents](#agents)
+  [databases](#databases) · [Redis](#redis) · [Markdown and Mermaid](#markdown-and-mermaid) ·
+  [drawings](#drawings) · [agents](#agents)
 - [Languages](#languages) · [Keyboard shortcuts](#keyboard-shortcuts) · [longhand.json](#longhandjson)
 - [How it is built](#how-it-is-built) · [Development](#development) · [Privacy and security](#privacy-and-security)
 
@@ -40,45 +42,66 @@ bottom panel. It aims to be small, fast and readable, and to stay out of your wa
 
 ## Install and run
 
-### Download for macOS
+### On a Mac: clone and install (the default today)
 
-Download the disk image for your Mac from the
-[latest release](https://github.com/wilsonneto-swe/longhand/releases/latest):
-`Longhand-<version>-arm64.dmg` for Apple silicon (M1 and later), `Longhand-<version>-x64.dmg` for
-Intel. Open it and drag **Longhand** into **Applications**.
+```sh
+git clone https://github.com/wilsonneto-swe/longhand.git
+cd longhand
+./install.sh
+```
 
-Longhand is not notarized by Apple yet, so macOS blocks it the first time ("Apple could not
-verify…"). Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway** next
-to the message about Longhand, and confirm. From then on it opens normally. Or, in a terminal:
-`xattr -dr com.apple.quarantine /Applications/Longhand.app`.
+`install.sh` builds Longhand for your Mac (Apple silicon or Intel) and puts `Longhand.app` in
+**Applications** (in `~/Applications` if `/Applications` isn't writable). Because it is built on
+your Mac, it opens right away: macOS asks you to allow only apps that were downloaded. It needs git
+(`xcode-select --install`) and [Node.js](https://nodejs.org) 22.13 or later. The first run
+downloads about 800 MB of dependencies and takes a few minutes; later runs take about a minute.
 
-The language servers for TypeScript/JavaScript, Python, YAML and Dockerfile come with the app; the
-C# server and the debuggers are downloaded the first time they are needed. git, Docker (optional)
-and the runtimes you use (Python 3, the .NET SDK, Node.js) come from your system.
+**To update**, quit Longhand and run `./install.sh --update`: it pulls the latest version, then
+builds and installs it again in the same place, so your agent setups (see [Agents](#agents)) keep
+working.
 
-### From source
+**Or build it and copy it yourself:**
+
+```sh
+npm install
+npm run dist    # the app for this Mac, in dist/
+```
+
+Then drag `dist/mac-arm64/Longhand.app` (Apple silicon) or `dist/mac/Longhand.app` (Intel) into
+**Applications**.
+
+Open a folder from a terminal with `open -a Longhand ~/code/my-project`. The language servers for
+TypeScript/JavaScript, Python, YAML and Dockerfile come with the app; the C# server and the
+debuggers are downloaded the first time they are needed. git, Docker (optional) and the runtimes
+you use (Python 3, the .NET SDK, Node.js) come from your system.
+
+### Or download a release
+
+Each [release](https://github.com/wilsonneto-swe/longhand/releases/latest) has a disk image for
+each kind of Mac: `Longhand-<version>-arm64.dmg` for Apple silicon (M1 and later),
+`Longhand-<version>-x64.dmg` for Intel. Open it and drag **Longhand** into **Applications**.
+
+A downloaded Longhand is not notarized by Apple yet, so macOS blocks it the first time, and again
+after each new version ("Apple could not verify…"). Click **Done**, open **System Settings →
+Privacy & Security**, click **Open Anyway** next to the message about Longhand, and confirm. Or, in
+a terminal: `xattr -dr com.apple.quarantine /Applications/Longhand.app`.
+
+### Run from the source (any platform)
 
 Requirements: [Node.js](https://nodejs.org) 22.13+ (23.6+ to run TypeScript files directly), git,
 and the runtimes you want to use (Python 3, the .NET SDK for C#, Node.js). Docker is optional: it
 runs the databases of a `docker-compose` file.
 
 ```sh
-git clone https://github.com/wilsonneto-swe/longhand.git
-cd longhand
 npm install
 npm start                       # reopens the last folder (or starts empty)
 npm start -- ~/code/my-project  # opens a folder
 ```
 
-Electron downloads its own binary the first time. The terminal backend (`node-pty`) ships prebuilt
-binaries for macOS and Windows; on Linux it compiles during `npm install` (Python and a C++
-toolchain, e.g. `build-essential`).
-
-**As an app.** `npm run dist` builds a standalone app in `dist/`: `Longhand.app` on macOS (drag it
-into Applications), an installer (`.exe`) on Windows, an `.AppImage` on Linux. `npm run dist:mac`
-builds the two disk images of a release (Apple silicon and Intel). Open a folder with
-`open -a Longhand ~/code/my-project` on macOS, or by passing it as an argument elsewhere. The macOS
-build is ad-hoc signed, not notarized: on another Mac, allow it once as described above.
+Electron downloads its own binary the first time it runs. The terminal backend (`node-pty`) ships
+prebuilt binaries for macOS and Windows; on Linux it compiles during `npm install` (Python and a
+C++ toolchain, e.g. `build-essential`). `npm run dist` also builds the app on Windows (an `.exe`
+installer) and Linux (an `.AppImage`); `npm run dist:mac` builds the two disk images of a release.
 
 ## A tour
 
@@ -262,8 +285,8 @@ event handlers never run.
 ![A system-design drawing in the drawing editor](docs/screenshots/drawing.png)
 
 A `.excalidraw` file opens in the drawing editor: [Excalidraw](https://excalidraw.com) with the
-system-design figures of [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian), its
-plugin for Obsidian, whose editor Longhand shares. The figures (a database, a table, a message, an
+system-design figures of [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian), whose
+editor Longhand shares. The figures (a database, a table, a message, an
 event, a queue, a topic, a stream, a user, a phone, a browser, a model, a neural network, an LLM, an
 agent and an agent loop) are in the toolbar, each with a key of its own; arrows attach to them. A
 drawing is a plain file that excalidraw.com opens, written only after a real edit (2 seconds after
@@ -526,6 +549,13 @@ The app icon's source is `build/icon.svg` (from `design/icon/`); after changing 
   system's keychain, and never written to the project. Passwords are not shown to agents.
 - Agents act through the same parts you use, on screen: edits are undoable, files go to the Trash,
   and changes Claude Code proposes wait for your Accept.
+- **The Markdown preview runs nothing from a file**: its HTML is sanitized (no scripts, event
+  handlers, styles, frames or forms), links to websites open in your browser, and only pictures
+  from the folder or `https:` load.
+- **The drawing editor never goes online**: its fonts are bundled, and the parts of Excalidraw that
+  would fetch something (pictures by address, its library service, its AI tools) are closed.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 

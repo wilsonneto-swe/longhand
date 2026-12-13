@@ -1,5 +1,5 @@
 /**
- * One open .excalidraw file in Longhand: Excaliboard's view (its Obsidian TextFileView) for a host that owns the file
+ * One open .excalidraw file in Longhand: Excaliboard's drawing view, for a host that owns the file
  * itself. It decides what text to write, so a drawing is rewritten only after a real edit, and when.
  *  - READ-ONLY: a file that doesn't parse (scene.ts PARSE), or that holds elements this Excalidraw would drop
  *    (editor.tsx CHECK), shows a panel and is never written.

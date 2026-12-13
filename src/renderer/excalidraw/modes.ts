@@ -1,7 +1,6 @@
 /**
- * MODES: the kinds of drawing the toolbar is made for (figure-tools.tsx), which the host keeps for the user: the
- * plugin in its settings (data.json), the web version in the browser. No Excalidraw here, so that the plugin's
- * settings tab can list the modes without loading the editor. A mode has:
+ * MODES: the kinds of drawing the toolbar is made for (figure-tools.tsx), which the host keeps for the user (Longhand
+ * in its local storage). No Excalidraw here, so that a host can list the modes without loading the editor. A mode has:
  *  - its figures, in the order the toolbar's menu lists them;
  *  - its main ones (bar), which the toolbar shows in one bar after Excalidraw's rectangle, as many as fit.
  * The menu before Excalidraw's "More tools" has every other figure, the mode's own first, then the other modes'.

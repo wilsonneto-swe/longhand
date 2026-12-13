@@ -1,11 +1,11 @@
 /**
  * VIEW-STATE: each drawing opens again where it was left (the scroll position and the zoom), after closing it,
- * after another drawing in the same tab, after a restart. The state lives in the plugin's data (data.json in the
- * plugin's folder: per vault, per device), never in the drawing, so looking around never changes a file.
+ * after another drawing in the same tab, after a restart. The state lives in the host's own data, never in the
+ * drawing, so looking around never changes a file.
  *  - CAP: at most MAX_DRAWINGS drawings; the one used longest ago goes first.
  *  - FOLLOW: a renamed or moved drawing (or folder) keeps its state under the new path; a deleted one loses it.
- *  - TOLERANT: whatever data.json holds (an older or newer shape, a hand edit), a bad entry is dropped, never thrown.
- * The same design as Mindslate's per-map view state.
+ *  - TOLERANT: whatever the stored data holds (an older or newer shape, a hand edit), a bad entry is dropped, never
+ *    thrown.
  */
 import type { ViewState } from './editor';
 
@@ -44,7 +44,7 @@ export function renamedPath(path: string, from: string, to: string): string | nu
 export class ViewStateStore {
   private readonly drawings = new Map<string, StoredView>();
 
-  /** From what the plugin's data held (anything: TOLERANT). */
+  /** From what the host's data held (anything: TOLERANT). */
   constructor(
     data: unknown,
     private readonly cap: number = MAX_DRAWINGS,

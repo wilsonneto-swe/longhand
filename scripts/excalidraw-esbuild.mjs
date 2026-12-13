@@ -1,5 +1,5 @@
 // esbuild plugins for the drawing editor's bundle (out/renderer/excalidraw.js): the Excalidraw editor, with React,
-// the way Excaliboard (the Excalidraw plugin for Obsidian, github.com/wilsonneto-swe/excaliboard-obsidian) bundles it.
+// the way Excaliboard (github.com/wilsonneto-swe/excaliboard-obsidian) bundles it.
 // - FONTS: Excalidraw's fonts are embedded as data: URLs, so the editor never fetches them from its CDN.
 // - NO-NETWORK: the places where Excalidraw 0.18.1 goes online by itself are made to stay offline.
 // - FIGURES: the toolbar shows the system-design figures (src/renderer/excalidraw/figure-tools.tsx) in the places of

@@ -4,3 +4,7 @@ dist/
 node_modules/
 out/
 test-results/
+# Credentials stay out of the repository (the database tests' throwaway values are the exception).
+.env
+.env.*
+!test/fixtures/db/.env

@@ -1,216 +1,440 @@
 <p align="center"><img src="build/icon.png" width="128" alt="Longhand icon"></p>
 
-# Longhand
+<h1 align="center">Longhand</h1>
 
-A deliberately tiny code editor for writing code **by hand**, with no autocomplete and no AI.
-It looks and feels like VS Code: a file explorer, a tabbed editor with line numbers and syntax
-highlighting, an integrated terminal, and `F5` to run your code. It's built with Electron.
+<p align="center">
+A quiet, dark code editor for people who still write code by hand.<br>
+Real language servers, debuggers, git, databases and HTTP requests, with <b>no AI inside</b>:<br>
+coding agents connect from the outside and work where you can see them.
+</p>
 
-![Longhand](docs/screenshot.png)
+![Longhand: the editor, the explorer with git status, the outline and the terminal](docs/screenshots/editor.png)
 
-## Run it locally (from source)
+Longhand is a desktop editor built with Electron and CodeMirror. Each part of the window is a
+floating rounded panel on a dark base: the activity rail, the side bar, the tabbed editor, the
+bottom panel. It aims to be small, fast and readable, and to stay out of your way.
 
-Requirements: [Node.js](https://nodejs.org) 20+ (23.6+ if you want to run TypeScript files with `F5`).
-
-```sh
-git clone git@github.com:wilsonneto-swe/longhand.git
-cd longhand
-npm install
-npm start                       # reopens the last folder (or starts empty)
-npm start -- ~/code/my-project  # opens a specific folder
-```
-
-Electron downloads its own binary the first time you run `npm start`. On macOS and Windows the
-terminal backend (`node-pty`) ships prebuilt binaries. On Linux it compiles during `npm install`,
-which needs Python and a C++ toolchain (`build-essential`).
-
-## Run it as an app (the binary)
-
-Build a standalone app once; after that you don't need npm, a terminal, or the source folder.
-
-```sh
-npm run dist
-```
-
-**macOS:** this creates `dist/mac-arm64/Longhand.app` (`dist/mac/` on Intel Macs).
-
-- Drag `Longhand.app` into **Applications**, then launch it from Launchpad or Spotlight, or
-  keep it in the Dock.
-- To open a folder, drag it onto the Dock icon, or use **File → Open Folder** (`⌘O`).
-- From a terminal:
-
-  ```sh
-  open -a Longhand ~/code/my-project                               # like `code .` in VS Code
-  /Applications/Longhand.app/Contents/MacOS/Longhand ~/code/my-project  # the binary itself
-  ```
-
-  Tip: add `alias lh='open -a Longhand'` to your `~/.zshrc` to get `lh .`.
-
-The build is ad-hoc signed, which is enough to run it on the Mac that built it. If you copy it to
-another Mac, Gatekeeper will block it the first time, because it isn't signed with an Apple
-Developer ID. Right-click the app and choose **Open** to allow it.
-
-**Windows / Linux** (not tested yet): the same command builds an installer in `dist/` (NSIS
-`.exe` on Windows, `.AppImage` on Linux). Run it with the folder as an argument:
-`Longhand.exe C:\code\my-project` or `./Longhand-*.AppImage ~/code/my-project`.
+- [Features](#features)
+- [Install and run](#install-and-run)
+- [A tour](#a-tour): [search](#search-k) · [source control](#source-control-and-worktrees) ·
+  [running and debugging](#running-and-debugging) · [HTTP requests](#http-requests) ·
+  [databases](#databases) · [Redis](#redis) · [agents](#agents)
+- [Languages](#languages) · [Keyboard shortcuts](#keyboard-shortcuts) · [longhand.json](#longhandjson)
+- [How it is built](#how-it-is-built) · [Development](#development) · [Privacy and security](#privacy-and-security)
 
 ## Features
 
-- **Explorer** (left side bar): lazy-loaded file tree of the opened folder, folders first, live
-  updates when files change on disk, keyboard navigation (arrows, Enter, F2, Delete), inline
-  *New File / New Folder / Rename*, and a right-click menu (Reveal in Finder/Explorer, Open in
-  Integrated Terminal, Copy Path, Rename, Delete → Trash).
-- **Editor**: tabs, line numbers, Dark+ syntax highlighting for **Python, C#, JavaScript,
-  TypeScript (incl. JSX/TSX)** and JSON. Also: bracket matching and auto-closing, code folding,
-  find/replace, go to line, multi-cursor, toggle comment, and indentation detection. Line endings
-  (LF/CRLF) and UTF-8 BOMs are preserved, and editors reload when their file changes on disk.
-- **Run** (`F5` or the ▷ button): saves, then runs the current file in a dedicated *Run*
-  terminal. You can set your own command, such as running the whole project, in a
-  [`longhand.json`](#running-code) at the folder root.
-- **Terminal** (bottom panel): your real login shell via `node-pty` + `xterm.js`, multiple
-  terminals, kill/clear, maximize. The panel hides when the last shell exits, like VS Code.
-- **Workbench**: resizable side bar and panel (drag the edges; double-click to reset), status
-  bar (cursor position, indentation, encoding, EOL, language, git branch), and an unsaved-changes
-  prompt on close. Layout, open folder, and open editors are restored on restart.
+| | |
+| --- | --- |
+| **Editor** | Tabs, a minimap, indent guides, a soft current-line band, bracket matching, folding, find and replace, multi-cursor. Line endings and BOMs are kept. Files reload when they change on disk. |
+| **Code intelligence** | Completion, errors and warnings, hover, signatures, go to definition, references, rename and format, from real language servers (TypeScript and JavaScript with React, Python, C#, YAML, Dockerfile, `.env`). An **Outline** of the file and a breadcrumb that follows the cursor. |
+| **Search (`⌘K`)** | One palette for files (fuzzy), symbols (of the file, or the whole folder), text in every file (case, whole word, regular expressions) and commands. |
+| **Source control** | Staged and unstaged changes in the side bar, with stage, unstage, discard, commit and diffs. Branches and **worktrees** in the title bar, the status bar and the view. Discreet marks in the editor's gutter on the lines you added or changed. |
+| **Run and debug** | Run the current file or a configuration. Debug .NET, Python and Node.js/TypeScript, several programs at once (a client and the API it calls), or attach to a program started in the terminal. |
+| **HTTP requests** | `.http` / `.rest` files sent with httpyac: send one or all, the response next to the file, the run's results and errors below, cURL in one click, environments. |
+| **Databases** | PostgreSQL, SQL Server, SQLite and **Redis**. The connections of your `docker-compose` file and SQLite files show up by themselves. Query tabs with the results below, a magnifier for rows and JSON (as a foldable tree), editing data, schemas. |
+| **Terminal** | Your login shell, several terminals, a Run terminal. |
+| **Agents** | No AI inside. Claude Code connects by itself when it runs in Longhand's terminal (`/ide`), and any MCP client gets the same tools: edit, run, debug, query, send requests, comment on and highlight code, all on screen. |
+
+## Install and run
+
+Requirements: [Node.js](https://nodejs.org) 22.13+ (23.6+ to run TypeScript files directly), git,
+and the runtimes you want to use (Python 3, the .NET SDK for C#, Node.js). Docker is optional: it
+runs the databases of a `docker-compose` file.
+
+```sh
+git clone https://github.com/wilsonneto-swe/longhand.git
+cd longhand
+npm install
+npm start                       # reopens the last folder (or starts empty)
+npm start -- ~/code/my-project  # opens a folder
+```
+
+Electron downloads its own binary the first time. The terminal backend (`node-pty`) ships prebuilt
+binaries for macOS and Windows; on Linux it compiles during `npm install` (Python and a C++
+toolchain, e.g. `build-essential`).
+
+**As an app.** `npm run dist` builds a standalone app in `dist/`: `Longhand.app` on macOS (drag it
+into Applications), an installer (`.exe`) on Windows, an `.AppImage` on Linux. Open a folder with
+`open -a Longhand ~/code/my-project` on macOS, or by passing it as an argument elsewhere. The macOS
+build is ad-hoc signed: on another Mac, right-click it and choose **Open** the first time.
+
+## A tour
+
+### The window
+
+The title bar holds the **repository pill** (repository, branch, and a teal **Worktree** chip
+when the folder is a linked git worktree; click it to switch branches or worktrees) and the
+**search pill** (`⌘K`). The activity rail on the left switches the side bar between Explorer,
+Source Control, Run and Debug, and Database; Search opens the palette. The bottom panel has
+segmented tabs (Terminal, Problems, Debug Console, HTTP) and a **Run** button. The status bar shows
+the repository and branch (with what is ahead or behind its upstream), the worktree, problems,
+the cursor, indentation, encoding, line endings, language, and the language server's state.
+
+The explorer marks changed files with their git letter (**M** modified, **A** added, **U** new,
+**D** deleted) and folders that hold changes with a dot. Below the tree, the **Outline** lists the
+symbols of the file in front; the breadcrumb under the tabs shows where the cursor is.
+
+### Search (`⌘K`)
+
+![The ⌘K palette: files, symbols and text for "shelf"](docs/screenshots/search.png)
+
+`⌘K` (or the search pill) opens one palette for everything, grouped: **Files** (fuzzy, by name or
+path; the folder's git files, so `.gitignore` is respected), **Symbols** (the file in front, from
+its language server, and the whole folder), **Text** (every file of the folder; *Aa* match case,
+*ab* whole word, *.\** regular expression) and **Commands** (with their shortcuts).
+
+The chips narrow it, `Tab` moves between them, and so do prefixes: `>` commands, `@` symbols of
+the file, `#` symbols of the folder, `/` text. Direct shortcuts: `⌘P` files, `⇧⌘O` symbols,
+`⌘T` symbols of the folder, `⇧⌘F` text (with the selection), `⇧⌘P` commands.
+
+### Source control and worktrees
+
+![The Source Control view and a diff of a changed file](docs/screenshots/source-control.png)
+
+**Source Control** (`⇧⌘G`) lists the **staged** and **unstaged** changes (and merge conflicts),
+each with its letter. Hover a file to open it, stage (+), unstage (−) or discard it (after asking;
+new files go to the Trash). Click it to see its diff: staged changes against the last commit,
+unstaged ones against what is staged. Write a message and press `⌘↵` (or **Commit**) to commit
+what is staged; with nothing staged, Longhand offers to stage everything first.
+
+The editor's gutter marks the lines that differ from the last commit: a teal bar for added
+lines, blue for changed ones, a small pencil-coloured notch where lines were deleted. They follow
+your typing.
+
+![A linked worktree: the Worktree chip in the title bar and the status bar](docs/screenshots/worktree.png)
+
+**Worktrees.** The view lists the repository's worktrees. Open one in the window, remove it, or
+add one on a new branch (**Add Worktree...**, also in the repository pill). A linked worktree is
+recognised by its git folder (`git rev-parse --git-dir` differs from `--git-common-dir`). The
+title bar then shows the **Worktree** chip, the status bar shows its path, and its changes are its
+own. The repository pill switches branches (local or remote), creates branches, and opens a
+branch's worktree when it is checked out in one. Commits, switches and rebases you do in the
+terminal show up at once: Longhand watches the repository.
+
+### Running and debugging
+
+![Debugging Python: stopped at a breakpoint, with variables and the call stack](docs/screenshots/debug.png)
+
+`Ctrl+F5` (or **Run**) saves and runs the file in a **Run** terminal (Python: `python3`, JS/TS:
+`node`, C#: `dotnet run`). `F5` starts the debugger with the configuration selected in **Run and
+Debug**, or for the current file:
+
+| Language | Debugger | Notes |
+| --- | --- | --- |
+| C# / .NET | [netcoredbg](https://github.com/Samsung/netcoredbg) | builds the project first; a `.cs` file debugs the nearest `.csproj`, or itself as a .NET 10+ file-based app |
+| Python | [debugpy](https://github.com/microsoft/debugpy) | installed with pip for the project's Python (`.venv` first); the program runs in a terminal, so it can read input |
+| JavaScript / TypeScript | [js-debug](https://github.com/microsoft/vscode-js-debug) | `.ts` runs with Node's type stripping; child processes and workers too |
+
+The debuggers are downloaded once, into Longhand's profile folder. Breakpoints (also
+conditional), stepping, variables, the call stack and the **Debug Console**.
+
+**Several programs at once.** A Python or JavaScript client and the .NET API it calls can be
+debugged together, end to end: start a compound, start one configuration then another, or attach
+to the second program. The session that stops takes the focus; Call Stack shows one group per
+session. **Attach to Process...** attaches to a program started in the terminal (.NET and Node.js
+by process id, Python started with `python -m debugpy --listen 5678 app.py`).
+
+### HTTP requests
+
+![A .http file with the response next to it, and the run in the bottom panel](docs/screenshots/http.png)
+
+Files ending in `.http` or `.rest` hold requests, in the format of
+[httpyac](https://httpyac.github.io), which Longhand uses to send them:
+
+```http
+@host = http://localhost:5000
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{ "user": "ada", "password": "{{password}}" }
+
+?? status == 200
+
+### Orders of the user
+GET {{host}}/orders?limit=10
+Authorization: Bearer {{login.token}}
+```
+
+Click **▶ Send Request** above a request (or `⌥⌘R`), or **Send All**. The response opens next to
+the file: status, time, size, the body (highlighted and foldable), headers, the request as sent,
+test results (`??` lines), timings and the cURL command. The **HTTP** panel lists the run's
+requests and says under each failure what went wrong. **Copy as cURL** (`⌥⌘C`), move between
+requests (`⌥]` / `⌥[`), and environments from `.env`, `http-client.env.json` or the httpyac config.
+
+### Databases
+
+![A query tab: SELECT on a SQLite table with the rows below](docs/screenshots/database.png)
+
+The **Database** view lists your connections: those **found in the folder** (the PostgreSQL,
+SQL Server and Redis services of its `docker-compose` file, with the published port, user and
+password from the service's environment and `.env`; the SQLite files at its root) and those
+**you add** with `+` (a form, or paste a connection string such as
+`postgres://user:pass@host:5432/app`, `Server=host,1433;Database=app;User Id=sa;Password=...` or
+`redis://:pass@host:6379/0`; **Test Connection** first).
+
+Saved connections, passwords included, are encrypted (AES-256-GCM) in Longhand's own profile
+folder, never in the project. The key is kept by the system's keychain (macOS Keychain, Windows
+DPAPI, the Secret Service on Linux); where there is none, it sits next to them in a file only your
+user can read. Passwords are never given to agents.
+
+Open a connection to see its databases (with only one, straight to its tables), its tables and
+views, and their columns (key, type, foreign keys). On a table:
+
+- **Double-click** (or **Select Top 1000**): a query tab with the `SELECT`, run, with the rows in a
+  grid below the editor. Several statements give several result tabs; **Messages** lists what
+  each statement did, or the error.
+- **The magnifiers**: 🔍 at the start of a row opens all its values; on a JSON value (`json`,
+  `jsonb`, or text holding JSON), `{}` opens it formatted as a tree you fold and unfold.
+- **Edit Data**: change cells (`NULL` sets null), add and delete rows, then **Save Changes** (one
+  transaction, by primary key).
+- **Show Schema**: columns, types, nullability, defaults, keys, foreign keys and indexes.
+- **New Query**: highlighting and completion in the connection's dialect (and its table names).
+  `⌘↵` or `F5` runs the selection or the whole text; SQL Server batches can be split with `GO`.
+
+![A JSON value of a row, opened as a foldable tree](docs/screenshots/database-json.png)
+
+### Redis
+
+![A Redis hash in its tab, and the keys grouped by namespace](docs/screenshots/redis.png)
+
+Redis (and compatible servers such as Valkey and KeyDB) shows its databases (`db0`..`dbN`, with
+their key counts) and their keys, **grouped by namespace** (the parts before `:`), each with its
+type (STR, HASH, LIST, SET, ZSET, STRM, JSON) and its TTL. Filter them with text or a glob
+(`user:*`). Keys are read with `SCAN`, never `KEYS`.
+
+A key opens in a tab that shows and edits it by type: a **string** (JSON shown as a tree), a
+**hash** (fields and values; filter the fields), a **list** (push at either end, set or remove an
+item), a **set**, a **sorted set** (members and scores) or a **stream** (entries; add one). Set or
+remove its expiry, rename it, delete it. **New Key** creates one of any type.
+
+![The Redis console: commands and their replies](docs/screenshots/redis-console.png)
+
+**Open Console** gives a tab for Redis commands, one per line (`⌘↵` runs them). Replies print as
+`redis-cli` prints them, JSON strings get a magnifier, and `SELECT n` moves the console to another
+database.
+
+### Agents
+
+![An agent explaining a change with comments and highlights on the lines](docs/screenshots/agent.png)
+
+Longhand has no AI of its own. Agents use it the way you do, and you watch them work.
+
+**Claude Code's IDE integration (`/ide`).** Run `claude` in Longhand's terminal and it connects
+by itself (or run `claude` in a folder Longhand has open and type `/ide`). Claude Code then sees
+your selection (`⌥⌘K` sends the selected lines), reads the Problems, and shows each edit it wants
+to make as a diff in Longhand, where you accept or reject it. Claude Code passes the model only
+two of an IDE's tools, `getDiagnostics` and `executeCode`; Longhand, having no notebooks, makes
+`executeCode` run its own tools (`{"tool": "db_show", "arguments": {...}}`), and tells the model
+so. Nothing to set up.
+
+**MCP server**, the same tools each by name, for any MCP client:
+
+```sh
+claude mcp add --scope user longhand -- node "/path/to/longhand/bin/longhand.mjs" mcp
+```
+
+(**Agent → Copy MCP Setup Command** gives you this line.) The tools:
+
+| | |
+| --- | --- |
+| Workspace | `get_state` (open folder, file, selection, tabs, terminals, what a query shows), `list_files`, `read_file` (unsaved edits included), `open_file` |
+| Editing | `edit_file` (through the editor: you see it and can undo it), `save_file`, `close_file`, `create_path`, `rename_path`, `delete_path` (to the Trash), `reveal_in_explorer` |
+| Terminal | `run_in_terminal` (returns the output), `read_terminal`, `send_to_terminal`, `list_terminals`, `kill_terminal` |
+| Explaining | `annotate` (comment cards under lines), `highlight` (tinted lines with a label), `get_comments` (your replies), `clear_annotations` |
+| Diffs | `show_diff` (a file against a git version), `show_changes` (everything, as `git diff`) |
+| Code | `get_diagnostics`, `code_navigation` (definition, references, hover) |
+| HTTP | `http_requests`, `http_send` (one or all, on screen or not), `http_responses`, `http_curl`, `http_cancel` |
+| Run and debug | `run` (with or without the debugger), `list_processes`, `debug_attach`, `debug_breakpoints`, `debug_control`, `debug_state`, `debug_evaluate`; `session` picks one of several |
+| Databases | `db_connections` (never passwords), `db_databases`, `db_tables`, `db_describe`, `db_query` (rows as objects; `show` runs it on screen), `db_results` (what a query tab shows), `db_show` (a table's rows, schema or edit grid, a query, a row or a JSON value, a Redis key or console) |
+| Redis | `redis_keys` (by pattern and type), `redis_read` (a key's value by type), `redis_command` (commands, on screen or not) |
+
+The same file is a small CLI: `longhand [path[:line]]`, `longhand state`, `longhand diff <file>`,
+`longhand changes`, `longhand run [--debug]`, `longhand call <tool> [json]`, `longhand help`.
+
+## Languages
+
+The language mode follows the file name. Each language gets its features from an open-source
+language server:
+
+| Files | Server | Features |
+| --- | --- | --- |
+| `.js` `.mjs` `.cjs` `.jsx` `.ts` `.mts` `.cts` `.tsx` | [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) + TypeScript (the project's own version when it has one) | completion (auto-imports too), type errors, hover, signatures, definition, references, rename, format, symbols; React (JSX/TSX) included |
+| `.py` | [Pyright](https://github.com/microsoft/pyright) (uses `.venv` / `venv` when the folder has one) | completion, type checking, hover, definition, references, rename, symbols |
+| `.cs` | [csharp-ls](https://github.com/razzmatazz/csharp-language-server), installed as a `dotnet tool` on first use; needs the .NET SDK | completion, compiler errors, hover, definition, references, rename, format, symbols |
+| `.yml` `.yaml` | [yaml-language-server](https://github.com/redhat-developer/yaml-language-server) | syntax errors, schema validation and completion (docker-compose, CI workflows, Kubernetes... from SchemaStore, or `# yaml-language-server: $schema=...`) |
+| `Dockerfile`, `*.dockerfile` | [dockerfile-language-server](https://github.com/rcjsuen/dockerfile-language-server-nodejs) | unknown or malformed instructions, completion, hover |
+| `.env`, `.env.*` | Longhand itself | lines that aren't `KEY=VALUE`, invalid names, duplicate keys, unclosed quotes; completion of names from sibling files such as `.env.example` |
+| `.sql`, `.redis`, `.http` | Longhand itself | highlighting and completion in the connection's dialect, Redis commands, requests |
+
+Highlighting also covers JSON, shell scripts, diffs and Markdown. The status bar shows the active
+file's server (click it for its log).
 
 ## Keyboard shortcuts
 
-These are the same as VS Code's defaults.
+On Windows and Linux, `⌘` is `Ctrl`, `⌥` is `Alt` and `⇧` is `Shift`.
 
-| Action                     | macOS   | Windows / Linux  |
-| -------------------------- | ------- | ---------------- |
-| Toggle side bar            | `⌘B`    | `Ctrl+B`         |
-| Show Explorer              | `⇧⌘E`   | `Ctrl+Shift+E`   |
-| Toggle terminal            | `` ⌃` `` | `` Ctrl+` ``     |
-| Toggle panel               | `⌘J`    | `Ctrl+J`         |
-| New terminal               | `` ⌃⇧` `` | `` Ctrl+Shift+` `` |
-| Clear terminal (focused)   | `⌘K`    | —                |
-| Open folder                | `⌘O`    | `Ctrl+O`         |
-| New file                   | `⌘N`    | `Ctrl+N`         |
-| Save / Save As / Save All  | `⌘S` / `⇧⌘S` / `⌥⌘S` | `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+Alt+S` |
-| Close editor               | `⌘W`    | `Ctrl+W`         |
-| Next / previous editor     | `⌃Tab` / `⌃⇧Tab` | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
-| Find / Replace             | `⌘F` / `⌥⌘F` | `Ctrl+F` / `Ctrl+H` |
-| Go to line                 | `⌃G`    | `Ctrl+G`         |
-| Toggle line comment        | `⌘/`    | `Ctrl+/`         |
-| Run (save + run)           | `F5` or `⌃F5` | `F5` or `Ctrl+F5` |
-| Stop the running program   | `⇧F5`   | `Shift+F5`       |
+| Action | Keys |
+| --- | --- |
+| Search everything / files / commands | `⌘K` / `⌘P` / `⇧⌘P` |
+| Symbols in the file / in the folder / text in the files | `⇧⌘O` / `⌘T` / `⇧⌘F` |
+| Explorer / Source Control / Run and Debug | `⇧⌘E` / `⇧⌘G` / `⇧⌘D` |
+| Toggle side bar / panel / terminal | `⌘B` / `⌘J` / ``⌃` `` |
+| Problems / Debug Console | `⇧⌘M` / `⇧⌘Y` |
+| Open folder / new file / save / save all | `⌘O` / `⌘N` / `⌘S` / `⌥⌘S` |
+| Close editor / next, previous editor | `⌘W` / `⌃Tab`, `⌃⇧Tab` |
+| Find / replace / go to line | `⌘F` / `⌥⌘F` / `⌃G` |
+| Toggle comment / trigger completion | `⌘/` / `⌃Space` |
+| Definition / references / rename / format | `F12` / `⇧F12` / `F2` / `⇧⌥F` |
+| Next problem | `F8` |
+| Debug / run / stop / restart | `F5` / `⌃F5` / `⇧F5` / `⇧⌘F5` |
+| Step over / into / out, pause | `F10` / `F11` / `⇧F11`, `F6` |
+| Toggle breakpoint | `F9` |
+| Run the query (SQL and Redis tabs) | `⌘↵` or `F5` |
+| Commit (in the message box) | `⌘↵` |
+| Send request / all / copy as cURL (`.http`) | `⌥⌘R` / `⇧⌥⌘R` / `⌥⌘C` |
+| Next / previous request (`.http`) | `⌥]` / `⌥[` |
+| Send selection to Claude Code / comment on lines | `⌥⌘K` / `⌥⌘/` |
 
-Shortcuts work wherever the focus is, including inside the terminal. On Windows/Linux,
-`Ctrl+S/W/N/O` go to the shell while the terminal has focus, as in VS Code.
+Shortcuts work wherever the focus is, the terminal included.
 
-## Running code
+## longhand.json
 
-`F5` saves your files and runs the active file in a terminal named **Run**. Each run reuses that
-terminal and clears it first. If the previous program is still running (an infinite loop, or a
-program waiting for input), `F5` interrupts it before starting again. `Shift+F5` just stops it.
-Focus stays in the editor; click the terminal to type input.
-
-Default commands:
-
-| Language                 | Command                                   | Needs              |
-| ------------------------ | ----------------------------------------- | ------------------ |
-| Python                   | `python3 "${file}"` (`python` on Windows) | Python 3           |
-| JavaScript               | `node "${file}"`                          | Node.js            |
-| TypeScript               | `node "${file}"`                          | Node.js 23.6+      |
-| C#                       | `dotnet run "${file}"`                    | .NET 10+ SDK       |
-
-To run something else, put a **`longhand.json` in the root of the opened folder**. The editor
-ignores copies of this file in subfolders. Comments and trailing commas are allowed.
+Put a `longhand.json` in the root of the folder to change how files run and to add debug
+configurations. Comments and trailing commas are allowed.
 
 ```jsonc
 {
   "run": {
-    // Used for every file, e.g. run the project instead of the current file:
-    "command": "dotnet run --project App/App.csproj",
-
-    // Optional working directory, absolute or relative to the folder root (default: the root).
+    "command": "dotnet run --project App/App.csproj", // for every file (default: run the file)
     "cwd": "${workspaceFolder}",
-
-    // Optional per-language commands; these win over "command".
-    // Ids: python, javascript, typescript, csharp, javascriptreact, typescriptreact, json
-    "languages": {
-      "python": "python3 -m myapp"
-    }
-  }
+    "languages": { "python": "python3 -m myapp" } // per language; wins over "command"
+  },
+  "configurations": [
+    { "name": "API", "type": "dotnet", "request": "launch", "project": "src/Api/Api.csproj", "args": ["--urls", "http://localhost:5000"] },
+    { "name": "Script", "type": "python", "request": "launch", "program": "${file}", "env": { "DEBUG": "1" } },
+    { "name": "Server", "type": "node", "request": "launch", "program": "server.ts" },
+    { "name": "Tool", "type": "python", "request": "launch", "module": "tools.sync", "noDebug": true },
+    { "name": "Attach to .NET", "type": "dotnet", "request": "attach", "processId": "${command:pickProcess}" },
+    { "name": "Attach to Node", "type": "node", "request": "attach", "port": 9229 },
+    { "name": "Attach to Python", "type": "python", "request": "attach", "port": 5678 }
+  ],
+  "compounds": [{ "name": "API + Script", "configurations": ["API", "Script"], "stopAll": true }]
 }
 ```
 
-`"run": "npm start"` is a shorthand for `{ "command": "npm start" }`. Commands can use VS Code's
-variables: `${workspaceFolder}`, `${workspaceFolderBasename}`, `${file}`, `${relativeFile}`,
-`${fileBasename}`, `${fileBasenameNoExtension}`, `${fileDirname}`, and `${fileExtname}`.
+Variables: `${workspaceFolder}`, `${workspaceFolderBasename}`, `${file}`, `${relativeFile}`,
+`${fileBasename}`, `${fileBasenameNoExtension}`, `${fileDirname}`, `${fileExtname}`.
 
-**Run → Open Run Configuration** opens the file, creating it if it doesn't exist. A new file gets
-a suggested command: `dotnet run --project …` if there is a `.csproj`, `npm start` if
-`package.json` has a start script, otherwise the current language's default.
-
-## How it is built (and how it maps to VS Code)
+## How it is built
 
 ```
+bin/longhand.mjs            MCP server (stdio) and CLI; talks to the app over a local socket
 src/
-  main/                     Electron main process ("electron-main" in VS Code)
+  shared/                   the tool catalog and socket path, used by the app and bin/
+  main/                     Electron main process
     main.js                 window, lifecycle (unsaved-changes veto), context menus
-    menu.js                 native menu, which only sends command ids to the renderer
-    services/files.js       file system + folder watcher, exposed over IPC
-    services/terminal.js    node-pty processes (VS Code's "pty host", kept in-process here)
-  preload/preload.js        sandboxed bridge: the only API the renderer gets (window.longhand)
-  renderer/                 the workbench (bundled with esbuild into out/renderer)
-    workbench.js            creates the parts, registers commands + keybindings, restores session
-    platform/commands.js    command registry + keybinding service (capture-phase dispatch)
-    parts/layout.js         part visibility, sashes, persisted sizes
-    parts/explorer.js       Explorer view (file tree)
-    parts/editor.js         editor group: tabs + one CodeMirror view, one EditorState per file
-    parts/terminal.js       Terminal panel (xterm.js), including the reusable "Run" terminal
-    run/config.js           F5: default commands, longhand.json (JSONC) and variables
-    editor/languages.js     language registry: file extensions → highlighter, icon
-    editor/theme.js         Dark+ colours for CodeMirror
+    menu.js                 native menu: it only sends command ids to the renderer
+    services/files.js       file system and folder watcher
+    services/terminal.js    pseudo-terminals (node-pty)
+    services/lsp.js         language server processes
+    services/dap.js         debug adapters, process list, dotnet build
+    services/tools.js       downloads debuggers and csharp-ls on first use
+    services/git.js         git: status, staging, commits, branches, worktrees, diffs, a watcher
+    services/search.js      the folder's files and text search, for ⌘K
+    services/http.js        .http / .rest requests with httpyac
+    services/db.js          databases: encrypted connections, docker-compose and SQLite detection,
+                            PostgreSQL (pg), SQL Server (mssql), SQLite (node:sqlite)
+    services/redis.js       Redis (ioredis): keys, values by type, edits, commands
+    services/automation.js  the agent socket, relaying agents' requests to the window
+    services/ide.js         Claude Code's IDE connection: a WebSocket MCP server and its lock file
+  preload/preload.js        the only API the window gets (window.longhand)
+  renderer/                 the workbench, bundled with esbuild into out/renderer
+    workbench.js            creates the parts, registers commands and keybindings, restores the session
+    styles/                 the design tokens (tokens.css) and the workbench's styles
+    platform/commands.js    command registry and keybinding service
+    parts/                  layout, explorer, editor (tabs and one CodeMirror view), terminal,
+                            problems, quick input
+    editor/                 the theme, languages, diffs
+    search/                 the ⌘K palette and its commands
+    git/                    source control: its state, the view, the gutter marks
+    lsp/                    the language server client, .env checks
+    debug/                  DAP client, debug sessions, breakpoints, Run and Debug, Debug Console
+    http/                   .http highlighting, the request links, the response pane, the panel
+    db/                     the Database view, query tabs and results, the grid, the magnifiers,
+                            Edit Data, schemas, the connection form, Redis keys and console
+    agent/handlers.js       every agent tool, implemented with the same parts you use
+    annotations/            comments and highlights on lines
+    run/config.js           longhand.json
+design/                     the design: DESIGN.md (layout and values), tokens.css, the icon
 ```
 
-The design follows a few VS Code principles:
+Some principles:
 
-- **Everything is a command.** Keybindings, menu items, and buttons all call
-  `executeCommand(id)`.
-- **The renderer owns keybindings.** They are dispatched in the capture phase, so they win over
-  CodeMirror and xterm.js.
-- **Process separation.** The renderer runs with `contextIsolation`, `sandbox`, no Node, and a
-  strict CSP. It reaches the file system and shells only through the preload API.
-- **Model swapping.** Like Monaco models, each open file keeps its own CodeMirror
-  `EditorState` (text, undo history, selection), and switching tabs swaps it into a single view.
+- **Everything is a command.** Keybindings, menus, buttons, the palette and agents end up in the
+  same functions.
+- **Keybindings belong to the window**, dispatched before the editor and the terminal see the keys.
+- **Processes are separate.** The window runs with `contextIsolation`, a sandbox and a strict
+  Content Security Policy, without Node. Language servers, debug adapters, shells and database
+  drivers live in the main process or their own processes.
+- **One view, many states.** Each open file keeps its own CodeMirror `EditorState` (text, undo
+  history, selection, breakpoints, marks), swapped into a single view when you switch tabs.
 
-The editor is [CodeMirror 6](https://codemirror.net) instead of Monaco: the whole renderer
-bundle is about 0.9 MB, and no autocompletion extension is loaded. Icons are VS Code's own
-[codicons](https://github.com/microsoft/vscode-codicons).
-
-### Adding a language
-
-Add an entry to `LANGUAGES` in `src/renderer/editor/languages.js` with its extensions, a
-CodeMirror language (from `@codemirror/lang-*`, or a legacy mode via `StreamLanguage`), and an
-icon.
+The editor is [CodeMirror 6](https://codemirror.net). The interface font is Inter and the code
+font JetBrains Mono, both bundled. Icons are [Codicons](https://github.com/microsoft/vscode-codicons)
+and the line icons of the design.
 
 ## Development
 
 ```sh
-npm run watch   # rebuild the renderer on change (then View → Reload Window, ⌘R)
-npm test        # end-to-end smoke test: drives the real app with Playwright
+npm run watch   # rebuild the window's code on change (then View → Reload Window)
+npm test        # end-to-end tests: they drive the real app with Playwright
+node scripts/screenshots.mjs   # the screenshots of this README (after npm run build)
 ```
 
-The smoke test opens a copy of `test/fixtures/sample-project`. It checks:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made.
 
-- the explorer and the syntax colours for each language;
-- the save/dirty state and every panel shortcut (including while the terminal has focus);
-- running a command in a real shell;
-- F5 for Python, JS, TS and C# (skipped if `dotnet` isn't installed);
-- `longhand.json`: comments, variables, `cwd`, per-language commands, and the root-only rule;
-- interrupting and stopping a run;
-- live reload from disk, session restore, and the empty state. Screenshots go to `test-results/`.
+`npm test` runs nine suites, each against a copy of `test/fixtures/sample-project` or a fixture of
+its own, with the real language servers, debuggers and databases:
 
-The app icon's source is `build/icon.svg`. After editing it, re-export `build/icon.png` at
-1024×1024; `npm run dist` generates the macOS and Windows icon formats from that PNG.
+- `smoke.mjs`: explorer, highlighting, completion, shortcuts, terminal, running, reloading from
+  disk, restoring the session, the empty window;
+- `languages.mjs`: TypeScript, Python, YAML, Dockerfile, `.env`, C#, the Problems panel;
+- `debug.mjs`: Python, Node.js/TypeScript and .NET, several sessions at once, attaching;
+- `http.mjs`: `.http` files against a local server, environments, cancelling, the agent tools;
+- `git.mjs`: the Source Control view, staging, discarding, committing, branches, worktrees, the
+  gutter marks, changes made in the terminal;
+- `search.mjs`: the palette (files, symbols, text, commands), the Outline and the breadcrumb;
+- `db.mjs`: SQLite, and PostgreSQL and SQL Server from `test/fixtures/db/docker-compose.yml`;
+- `redis.mjs`: Redis from the same file: every data type, the console, the agent tools;
+- `agents.mjs`: the MCP server and CLI, the tools, and Claude Code's `/ide` protocol.
+
+The databases run with Docker when it is available (`LONGHAND_TEST_DOCKER=0` skips them); the
+fixture's passwords are test values for those throwaway containers. Steps that need a missing
+runtime (`dotnet`, `python3`) are skipped and say so. The test windows open without taking the
+keyboard, so you can keep working while they run. Screenshots of failures go to `test-results/`.
+
+The app icon's source is `build/icon.svg` (from `design/icon/`); after changing it, export
+`build/icon.png` at 1024×1024, and `npm run dist` makes the platform formats from it.
+
+## Privacy and security
+
+- **Local only.** No telemetry, no accounts. The network is used to download the debuggers and
+  `csharp-ls` the first time they are needed (from their official releases), by your own tools
+  (git, language servers, your programs), and for the requests and databases you ask for.
+- **Agent connections are local**: a socket only your user can open, and a WebSocket on
+  `127.0.0.1` that requires the token of the lock file Claude Code reads (removed when Longhand
+  quits). **Agent → Allow Agent Connections** turns both off.
+- **Database connections** are encrypted in Longhand's profile folder, with the key in the
+  system's keychain, and never written to the project. Passwords are not shown to agents.
+- Agents act through the same parts you use, on screen: edits are undoable, files go to the Trash,
+  and changes Claude Code proposes wait for your Accept.
 
 ## License
 
-[MIT](LICENSE) © 2026 Wilson Neto. Longhand bundles open-source components, including Microsoft's
-Codicons icons (CC BY 4.0); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Longhand is an independent project, not affiliated with or endorsed by Microsoft. "Visual
-Studio Code" and "VS Code" are trademarks of Microsoft Corporation.
+[MIT](LICENSE) © 2026 Wilson Neto. Longhand bundles open-source components, including the
+Codicons icon font (CC BY 4.0) and the Inter and JetBrains Mono fonts (SIL Open Font License); see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

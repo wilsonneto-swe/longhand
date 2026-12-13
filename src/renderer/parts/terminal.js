@@ -1,5 +1,7 @@
 // Terminal panel: xterm.js instances backed by node-pty processes in the main
-// process. Several terminals can exist; one is shown at a time.
+// process. Several terminals can exist; one is shown at a time. Most run the user's
+// shell; the debugger can also start a program directly in one ("run in terminal"),
+// which then stays open after the program ends until a key is pressed.
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 
@@ -7,30 +9,31 @@ const api = window.longhand;
 let nextKey = 1;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// VS Code's default dark terminal palette.
+// The design's palette: the panel's colour behind, accents for the ANSI colours.
 const THEME = {
-  background: '#1E1E1E',
-  foreground: '#CCCCCC',
-  cursor: '#FFFFFF',
-  cursorAccent: '#1E1E1E',
-  selectionBackground: '#264F78',
-  black: '#000000',
-  red: '#CD3131',
-  green: '#0DBC79',
-  yellow: '#E5E510',
-  blue: '#2472C8',
-  magenta: '#BC3FBC',
-  cyan: '#11A8CD',
-  white: '#E5E5E5',
-  brightBlack: '#666666',
-  brightRed: '#F14C4C',
-  brightGreen: '#23D18B',
-  brightYellow: '#F5F543',
-  brightBlue: '#3B8EEA',
-  brightMagenta: '#D670D6',
-  brightCyan: '#29B8DB',
-  brightWhite: '#E5E5E5',
+  background: '#14151B',
+  foreground: '#B4B9C6',
+  cursor: '#B4B9C6',
+  cursorAccent: '#14151B',
+  selectionBackground: 'rgba(125, 166, 255, 0.28)',
+  black: '#2A2D39',
+  red: '#FF8A75',
+  green: '#6FD6C2',
+  yellow: '#F2B77E',
+  blue: '#7DA6FF',
+  magenta: '#C3A6FF',
+  cyan: '#6FD6C2',
+  white: '#D3D7E2',
+  brightBlack: '#8A90A0',
+  brightRed: '#FFA393',
+  brightGreen: '#8FE3D3',
+  brightYellow: '#F6C99C',
+  brightBlue: '#A9C3FF',
+  brightMagenta: '#D5BFFF',
+  brightCyan: '#8FE3D3',
+  brightWhite: '#FFFFFF',
 };
+const FONT = "'JetBrains Mono', ui-monospace, monospace";
 
 export class TerminalPanel {
   constructor({ layout, getCwd, onFocusLeave, platform }) {
@@ -53,7 +56,7 @@ export class TerminalPanel {
         inst.lastOutput = performance.now();
       } else this.early.set(id, (this.early.get(id) || '') + data);
     });
-    api.pty.onExit((id) => this.onExit(id));
+    api.pty.onExit((id, code) => this.onExit(id, code));
 
     this.selectEl.addEventListener('change', () => {
       const inst = this.instances.find((i) => String(i.key) === this.selectEl.value);
@@ -101,17 +104,23 @@ export class TerminalPanel {
     }
   }
 
-  async create({ cwd, name, focus = true } = {}) {
-    this.layout.setPanelVisible(true); // must be visible to measure rows/cols
+  /**
+   * A new terminal running the user's shell, or `command` with `args` and `env` (kept open
+   * when it ends if `keepOpen`).
+   */
+  async create({ cwd, name, focus = true, command, args, env, keepOpen = false, isDebug = false } = {}) {
+    this.layout.showPanel('terminal'); // must be visible to measure rows/cols
 
     const el = document.createElement('div');
     el.className = 'terminal-instance';
     this.containerEl.append(el);
 
-    const style = getComputedStyle(document.body);
+    // Measure with the real font: load it before the terminal sizes its cells.
+    await document.fonts.load(`12.5px ${FONT}`).catch(() => {});
     const term = new Terminal({
-      fontFamily: style.getPropertyValue('--editor-font-family').trim() || 'monospace',
-      fontSize: parseInt(style.getPropertyValue('--editor-font-size'), 10) || 13,
+      fontFamily: FONT,
+      fontSize: 12.5,
+      lineHeight: 1.6,
       theme: THEME,
       cursorBlink: true,
       scrollback: 5000,
@@ -123,22 +132,26 @@ export class TerminalPanel {
     term.loadAddon(fit);
     term.open(el);
 
-    const inst = { key: nextKey++, id: null, term, fit, el, title: 'terminal' };
+    const inst = { key: nextKey++, id: null, term, fit, el, title: name || 'terminal', keepOpen, isDebug };
     this.instances.push(inst);
     this.setActive(inst, false);
     this.fit();
 
     let info;
     try {
-      info = await api.pty.create({ cols: term.cols, rows: term.rows, cwd: cwd || this.getCwd() });
+      info = await api.pty.create({ cols: term.cols, rows: term.rows, cwd: cwd || this.getCwd(), command, args, env });
     } catch (err) {
       term.write(`\x1b[31mFailed to start the terminal process: ${err.message}\x1b[0m\r\n`);
       return inst;
     }
     inst.id = info.id;
+    inst.pid = info.pid;
     inst.title = name || info.shell;
     inst.cwd = info.cwd;
-    term.onData((data) => api.pty.write(inst.id, data));
+    term.onData((data) => {
+      if (inst.exited) this.dispose(inst);
+      else api.pty.write(inst.id, data);
+    });
     term.onResize(({ cols, rows }) => api.pty.resize(inst.id, cols, rows));
     if (this.early.has(info.id)) {
       term.write(this.early.get(info.id));
@@ -181,7 +194,7 @@ export class TerminalPanel {
       inst.isRun = true;
       await this.whenQuiet(inst);
     } else {
-      this.layout.setPanelVisible(true);
+      this.layout.showPanel('terminal');
       this.setActive(inst, false);
       if (await api.pty.isBusy(inst.id)) {
         const interruptedAt = performance.now();
@@ -207,6 +220,70 @@ export class TerminalPanel {
     if (inst) api.pty.write(inst.id, '\x03');
   }
 
+  // --- for agents --------------------------------------------------------------
+
+  /** A terminal by number (1-based, as listed) or name; the active one when omitted. */
+  find(ref) {
+    if (ref === undefined || ref === null || ref === '') return this.active;
+    const n = Number(ref);
+    if (Number.isInteger(n) && n >= 1 && n <= this.instances.length) return this.instances[n - 1];
+    const name = String(ref).toLowerCase();
+    return this.instances.find((i) => i.title.toLowerCase() === name) || this.instances.find((i) => i.title.toLowerCase().includes(name)) || null;
+  }
+
+  describe() {
+    return this.instances.map((inst, index) => ({
+      number: index + 1,
+      name: inst.title,
+      cwd: inst.cwd || null,
+      active: inst === this.active,
+      ...(inst.isRun ? { run: true } : {}),
+      ...(inst.exited ? { exited: true, exitCode: inst.exitCode } : {}),
+    }));
+  }
+
+  /** Text of the cursor's line up to the cursor (at a prompt: the prompt). */
+  promptText(inst) {
+    const b = inst.term.buffer.active;
+    return b.getLine(b.baseY + b.cursorY)?.translateToString(true, 0, b.cursorX) ?? '';
+  }
+
+  /** Absolute buffer line where the next output will be written. */
+  cursorLine(inst) {
+    const b = inst.term.buffer.active;
+    return b.baseY + b.cursorY;
+  }
+
+  /** Text of buffer lines `from`.. (wrapped lines joined), trailing blank lines dropped. */
+  text(inst, from = 0) {
+    const b = inst.term.buffer.active;
+    const lines = [];
+    for (let i = Math.max(from, 0); i < b.length; i++) {
+      const line = b.getLine(i);
+      if (!line) continue;
+      const text = line.translateToString(true);
+      if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
+      else lines.push(text);
+    }
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    return lines.join('\n');
+  }
+
+  /** The last `count` lines of a terminal. */
+  tail(inst, count = 200) {
+    const all = this.text(inst).split('\n');
+    return all.slice(-count).join('\n');
+  }
+
+  async isBusy(inst) {
+    return inst.id != null && !inst.exited && (await api.pty.isBusy(inst.id));
+  }
+
+  /** Remove terminals whose program has ended (debug runs). */
+  disposeExited() {
+    for (const inst of this.instances.filter((i) => i.exited)) this.dispose(inst);
+  }
+
   setActive(inst, focus) {
     this.active = inst;
     for (const i of this.instances) i.el.classList.toggle('hidden', i !== inst);
@@ -215,9 +292,22 @@ export class TerminalPanel {
     if (focus) inst.term.focus();
   }
 
-  onExit(id) {
+  onExit(id, code) {
     const inst = this.byId(id);
     if (!inst) return;
+    if (inst.keepOpen) {
+      // Keep the program's output on screen after it ends.
+      inst.exited = true;
+      inst.exitCode = code;
+      inst.term.write(`\r\n\x1b[90m[process exited with code ${code}; press any key to close this terminal]\x1b[0m\r\n`);
+      this.renderSelect();
+      return;
+    }
+    this.dispose(inst);
+  }
+
+  dispose(inst) {
+    if (!this.instances.includes(inst)) return;
     const hadFocus = this.panelEl.contains(document.activeElement);
     inst.term.dispose();
     inst.el.remove();
@@ -227,15 +317,17 @@ export class TerminalPanel {
       if (this.active) this.setActive(this.active, hadFocus);
     }
     this.renderSelect();
-    // Like VS Code: when the last terminal goes away, the panel closes.
-    if (!this.instances.length) {
+    // When the last terminal goes away, the panel closes.
+    if (!this.instances.length && this.layout.panelView === 'terminal') {
       this.layout.setPanelVisible(false);
       if (hadFocus) this.onFocusLeave();
     }
   }
 
-  kill() {
-    if (this.active?.id != null) api.pty.kill(this.active.id);
+  kill(inst = this.active) {
+    if (!inst) return;
+    if (inst.exited) this.dispose(inst);
+    else if (inst.id != null) api.pty.kill(inst.id);
   }
 
   clear() {
@@ -248,7 +340,7 @@ export class TerminalPanel {
 
   /** Show the panel and focus the terminal, creating one if needed. */
   async show() {
-    this.layout.setPanelVisible(true);
+    this.layout.showPanel('terminal');
     if (!this.instances.length) await this.create();
     else {
       this.fit();
@@ -279,7 +371,7 @@ export class TerminalPanel {
       ...this.instances.map((inst, index) => {
         const option = document.createElement('option');
         option.value = inst.key;
-        option.textContent = `${index + 1}: ${inst.title}`;
+        option.textContent = `${index + 1}: ${inst.title}${inst.exited ? ' (exited)' : ''}`;
         option.selected = inst === this.active;
         return option;
       })

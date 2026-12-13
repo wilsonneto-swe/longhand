@@ -1,0 +1,90 @@
+/* Longhand design tokens: the values of design/DESIGN.md (design/tokens.css), and the
+   names the rest of the stylesheet uses for them. */
+:root {
+  /* fonts (bundled: Inter for the interface, JetBrains Mono for code) */
+  --font-ui: Inter, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+  --text-ui: 13px;
+  --text-small: 12px;
+  --text-code: 14px;
+  --leading-code: 23px;
+
+  /* surfaces */
+  --bg: #0b0c10;
+  --panel: #14151b;
+  --raised: #1a1c23;
+  --control: #15161d;
+  --control-hover: #1d1f28;
+  --control-active: #23252f;
+  --rail-active: #1d1f28;
+  --row-selected: #222738;
+  --row-ring: inset 0 0 0 1px rgba(125, 166, 255, 0.22);
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --track: #0f1015;
+
+  /* lines */
+  --line-panel: rgba(255, 255, 255, 0.06);
+  --line-inner: rgba(255, 255, 255, 0.05);
+  --line-control: rgba(255, 255, 255, 0.08);
+
+  /* text */
+  --text-strong: #ffffff;
+  --text: #e6e8ef;
+  --text-code-plain: #d3d7e2;
+  --text-2: #b4b9c6;
+  --text-muted: #8a90a0;
+
+  /* accents */
+  --blue: #7da6ff;
+  --blue-hover: #a9c3ff;
+  --teal: #6fd6c2;
+  --peach: #f2b77e;
+  --lavender: #c3a6ff;
+  --pencil: #ff8a75;
+  --blue-soft: rgba(125, 166, 255, 0.12);
+  --teal-soft: rgba(111, 214, 194, 0.12);
+  --peach-soft: rgba(242, 183, 126, 0.14);
+  --lavender-soft: rgba(195, 166, 255, 0.14);
+  --pencil-soft: rgba(255, 138, 117, 0.12);
+
+  /* shape */
+  --radius-panel: 16px;
+  --radius-card: 18px;
+  --radius-tab: 10px;
+  --radius-rail: 12px;
+  --radius-button: 9px;
+  --radius-row: 9px;
+  --radius-pill: 999px;
+  --gap: 8px;
+
+  /* layout */
+  --titlebar-h: 46px;
+  --rail-w: 48px;
+  --tabstrip-h: 44px;
+  --tab-h: 32px;
+  --breadcrumb-h: 30px;
+  --statusbar-h: 30px;
+  --tree-row-h: 28px;
+
+  /* depth */
+  --shadow-tab: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 100px rgba(0, 0, 0, 0.6);
+  --shadow-primary: 0 4px 14px rgba(125, 166, 255, 0.3);
+  --glow-caret: 0 0 8px rgba(125, 166, 255, 0.7);
+
+  /* the names used across the stylesheet */
+  --ui-font-family: var(--font-ui);
+  --editor-font-family: var(--font-code);
+  --editor-font-size: var(--text-code);
+  --editor-line-height: var(--leading-code);
+  --fg: var(--text-2);
+  --focus-border: rgba(125, 166, 255, 0.55);
+  --panel-bg: var(--panel);
+  --panel-border: var(--line-inner);
+  --sidebar-bg: var(--panel);
+  --editor-bg: var(--panel);
+  --list-hover: var(--row-hover);
+  --list-active: var(--row-selected);
+  --list-inactive: rgba(255, 255, 255, 0.05);
+  --sash-hover: rgba(125, 166, 255, 0.5);
+}

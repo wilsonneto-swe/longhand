@@ -1,0 +1,82 @@
+/* longhand design tokens. Values match DESIGN.md. */
+:root {
+  /* fonts */
+  --font-ui: Inter, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
+  --text-ui: 13px;
+  --text-small: 12px;
+  --text-code: 14px;
+  --leading-code: 23px;
+
+  /* surfaces */
+  --bg: #0B0C10;
+  --panel: #14151B;
+  --raised: #1A1C23;
+  --control: #15161D;
+  --control-active: #23252F;
+  --rail-active: #1D1F28;
+  --row-selected: #222738;
+  --track: #0F1015;
+
+  /* lines */
+  --line-panel: rgba(255, 255, 255, 0.06);
+  --line-inner: rgba(255, 255, 255, 0.05);
+  --line-control: rgba(255, 255, 255, 0.08);
+
+  /* text */
+  --text-strong: #FFFFFF;
+  --text: #E6E8EF;
+  --text-code-plain: #D3D7E2;
+  --text-2: #B4B9C6;
+  --text-muted: #8A90A0;
+
+  /* accents */
+  --blue: #7DA6FF;
+  --blue-hover: #A9C3FF;
+  --teal: #6FD6C2;
+  --peach: #F2B77E;
+  --lavender: #C3A6FF;
+  --pencil: #FF8A75;
+
+  /* syntax */
+  --syn-keyword: var(--lavender);
+  --syn-function: var(--blue);
+  --syn-type: var(--teal);
+  --syn-string: var(--peach);
+  --syn-number: var(--peach);
+  --syn-comment: var(--text-muted);
+  --syn-plain: var(--text-code-plain);
+  --current-line: rgba(125, 166, 255, 0.09);
+  --current-line-ring: rgba(125, 166, 255, 0.12);
+  --indent-guide: rgba(255, 255, 255, 0.07);
+  --indent-guide-active: rgba(125, 166, 255, 0.45);
+
+  /* shape */
+  --radius-panel: 16px;
+  --radius-card: 18px;
+  --radius-tab: 10px;
+  --radius-rail: 12px;
+  --radius-button: 9px;
+  --radius-row: 9px;
+  --radius-pill: 999px;
+  --gap: 8px;
+
+  /* layout */
+  --titlebar-h: 46px;
+  --rail-w: 48px;
+  --sidebar-w: 260px;
+  --tabstrip-h: 44px;
+  --tab-h: 32px;
+  --breadcrumb-h: 30px;
+  --gutter-w: 46px;
+  --minimap-w: 76px;
+  --panel-h: 212px;
+  --statusbar-h: 30px;
+  --tree-row-h: 28px;
+
+  /* depth */
+  --shadow-tab: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 100px rgba(0, 0, 0, 0.6);
+  --shadow-primary: 0 4px 14px rgba(125, 166, 255, 0.3);
+  --glow-caret: 0 0 8px rgba(125, 166, 255, 0.7);
+}

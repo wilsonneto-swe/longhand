@@ -1,10 +1,11 @@
-// Terminal service (main process): owns the pseudo-terminals (node-pty, the same
-// library VS Code uses) and streams their output to the renderer, where xterm.js
+// Terminal service (main process): owns the pseudo-terminals (node-pty) and streams
+// their output to the renderer, where xterm.js
 // draws them.
 const { ipcMain, app } = require('electron');
 const os = require('os');
 const fs = require('fs');
 const pty = require('node-pty');
+const ide = require('./ide');
 
 let nextId = 1;
 const terminals = new Map(); // id -> { proc, owner: webContents }
@@ -14,18 +15,28 @@ function defaultShell() {
   return process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash');
 }
 
-function shellEnv() {
-  const env = { ...process.env, TERM_PROGRAM: 'longhand', TERM_PROGRAM_VERSION: app.getVersion(), COLORTERM: 'truecolor' };
+function shellEnv(extra = {}) {
+  // ide.terminalEnv(): `claude` started in this terminal connects to Longhand (/ide).
+  const env = { ...process.env, TERM_PROGRAM: 'longhand', TERM_PROGRAM_VERSION: app.getVersion(), COLORTERM: 'truecolor', ...ide.terminalEnv() };
+  // A debug adapter can ask to unset variables (null values).
+  for (const [key, value] of Object.entries(extra)) {
+    if (value === null || value === undefined) delete env[key];
+    else env[key] = String(value);
+  }
   // Apps launched from Finder/Dock get no locale; without one, shells mangle UTF-8.
   if (process.platform !== 'win32' && !env.LANG) env.LANG = 'en_US.UTF-8';
   delete env.ELECTRON_RUN_AS_NODE;
   return env;
 }
 
-function createTerminal(owner, { cols, rows, cwd }) {
-  const shell = defaultShell();
-  // Like VS Code on macOS, start a login shell so the user's PATH is loaded.
-  const args = process.platform === 'darwin' ? ['-l'] : [];
+/**
+ * A terminal runs the user's login shell, or (for a debugger's "run in terminal") a given
+ * program with its arguments and environment.
+ */
+function createTerminal(owner, { cols, rows, cwd, command, args: programArgs, env }) {
+  const shell = command || defaultShell();
+  // On macOS, start a login shell so the user's PATH is loaded.
+  const args = command ? programArgs || [] : process.platform === 'darwin' ? ['-l'] : [];
   const workingDir = cwd && fs.existsSync(cwd) ? cwd : os.homedir();
 
   const proc = pty.spawn(shell, args, {
@@ -33,14 +44,14 @@ function createTerminal(owner, { cols, rows, cwd }) {
     cols: Math.max(cols || 80, 2),
     rows: Math.max(rows || 24, 1),
     cwd: workingDir,
-    env: shellEnv(),
+    env: shellEnv(env || {}),
   });
 
   const id = nextId++;
   const shellName = shell.split(/[\\/]/).pop().replace(/\.exe$/i, '');
   terminals.set(id, { proc, owner, shellName });
 
-  // Batch output a little (VS Code does the same) to keep IPC traffic sane
+  // Batch output a little to keep IPC traffic sane
   // when a command prints a lot.
   let buffer = '';
   let scheduled = false;
@@ -63,8 +74,10 @@ function createTerminal(owner, { cols, rows, cwd }) {
     }, 10);
   });
 
-  owner.once('destroyed', () => killTerminal(id));
-  return { id, shell: shellName, cwd: workingDir };
+  const onDestroyed = () => killTerminal(id);
+  owner.once('destroyed', onDestroyed);
+  proc.onExit(() => owner.removeListener('destroyed', onDestroyed));
+  return { id, shell: shellName, cwd: workingDir, pid: proc.pid };
 }
 
 function killTerminal(id) {

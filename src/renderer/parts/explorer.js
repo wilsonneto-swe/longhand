@@ -4,7 +4,9 @@ import { basename, dirname, join, isEqualOrParent } from '../platform/path.js';
 import { isMac } from '../platform/commands.js';
 
 const api = window.longhand;
-const INDENT = 8; // px per level, VS Code's default "workbench.tree.indent"
+const INDENT = 16; // px per level
+const FOLDER_ICON = '<svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /></svg>';
+const FOLDER_OPEN_ICON = '<svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5v-10a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" /><path d="M3.5 17.5l2.2-6.1a1.5 1.5 0 0 1 1.4-1h12.6a1 1 0 0 1 .9 1.4l-2.3 5.8a1.5 1.5 0 0 1-1.4.9H5a1.5 1.5 0 0 1-1.5-1z" /></svg>';
 
 class TreeNode {
   constructor(name, path, isDirectory, parent) {
@@ -20,6 +22,7 @@ class TreeNode {
 
 export class Explorer {
   constructor({ openFile, onDidDelete, onDidRename, openTerminalAt, openFolder }) {
+    this.git = { files: new Map(), folders: new Set() };
     this.openFile = openFile;
     this.onDidDelete = onDidDelete;
     this.onDidRename = onDidRename;
@@ -226,7 +229,7 @@ export class Explorer {
     row.setAttribute('role', 'treeitem');
     row.dataset.path = node.path;
     row.title = node.path;
-    row.style.paddingLeft = `${node.depth * INDENT + 8}px`;
+    row.style.paddingLeft = `${node.depth * INDENT + 6}px`;
 
     const twistie = document.createElement('span');
     twistie.className = 'twistie';
@@ -236,13 +239,35 @@ export class Explorer {
     }
     row.append(twistie);
 
-    if (!node.isDirectory) row.append(this.renderIcon(node.name));
+    if (node.isDirectory) {
+      const folder = document.createElement('span');
+      folder.className = 'folder-icon';
+      folder.innerHTML = node.expanded ? FOLDER_OPEN_ICON : FOLDER_ICON;
+      row.append(folder);
+    } else row.append(this.renderIcon(node.name));
 
     const label = document.createElement('span');
     label.className = 'tree-label';
     label.textContent = node.name;
     row.append(label);
+
+    // Git: the status letter of a changed file, a dot on folders holding changes.
+    const status = node.isDirectory ? (this.git.folders.has(node.path) ? '•' : null) : this.git.files.get(node.path) || null;
+    if (status) {
+      const mark = document.createElement('span');
+      const letter = status === '•' ? '•' : status;
+      mark.className = `tree-git git-${letter === '•' ? 'M' : letter === '!' ? 'conflict' : letter}`;
+      mark.textContent = letter === '!' ? '!' : letter;
+      row.classList.add('git-changed');
+      row.append(mark);
+    }
     return row;
+  }
+
+  /** Git status for the tree: { files: Map(path → letter), folders: Set(path) }. */
+  setGitStatus(git) {
+    this.git = git || { files: new Map(), folders: new Set() };
+    this.render();
   }
 
   renderIcon(name) {

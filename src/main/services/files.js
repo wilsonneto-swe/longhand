@@ -28,7 +28,7 @@ async function readDir(dirPath) {
         return { name: e.name, path: full, isDirectory };
       })
   );
-  // Folders first, then natural, case-insensitive order (like VS Code's default sort).
+  // Folders first, then natural, case-insensitive order.
   items.sort((a, b) => (a.isDirectory !== b.isDirectory ? (a.isDirectory ? -1 : 1) : collator.compare(a.name, b.name)));
   return items;
 }
@@ -105,12 +105,39 @@ function registerFileService() {
   ipcMain.handle('fs:readFile', (_e, filePath) => readFile(filePath));
   ipcMain.handle('fs:writeFile', (_e, filePath, content) => fsp.writeFile(filePath, content, 'utf8'));
   ipcMain.handle('fs:exists', (_e, p) => fs.existsSync(p));
+  // The real path (symlinks resolved), so paths from git, agents and the explorer agree.
+  // A file that doesn't exist yet keeps its name under its parent's real path.
+  ipcMain.handle('fs:realpath', async (_e, p) => {
+    try {
+      return await fsp.realpath(p);
+    } catch {
+      try {
+        return path.join(await fsp.realpath(path.dirname(p)), path.basename(p));
+      } catch {
+        return p;
+      }
+    }
+  });
+  ipcMain.handle('fs:stat', async (_e, p) => {
+    try {
+      const stat = await fsp.stat(p);
+      return { exists: true, isDirectory: stat.isDirectory(), size: stat.size };
+    } catch {
+      return { exists: false };
+    }
+  });
+  // "a/b/c.txt" creates the folders on the way.
   ipcMain.handle('fs:createFile', async (_e, filePath) => {
+    await fsp.mkdir(path.dirname(filePath), { recursive: true });
     await fsp.writeFile(filePath, '', { flag: 'wx' }); // fail if it already exists
   });
-  ipcMain.handle('fs:createFolder', (_e, dirPath) => fsp.mkdir(dirPath));
+  ipcMain.handle('fs:createFolder', async (_e, dirPath) => {
+    if (fs.existsSync(dirPath)) throw new Error(`'${path.basename(dirPath)}' already exists`);
+    await fsp.mkdir(dirPath, { recursive: true });
+  });
   ipcMain.handle('fs:rename', async (_e, from, to) => {
     if (fs.existsSync(to)) throw new Error(`'${path.basename(to)}' already exists`);
+    await fsp.mkdir(path.dirname(to), { recursive: true });
     await fsp.rename(from, to);
   });
   ipcMain.handle('fs:trash', (_e, p) => shell.trashItem(p));

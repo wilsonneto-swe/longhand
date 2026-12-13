@@ -31,3 +31,21 @@ export function relative(from, to) {
   if (!isEqualOrParent(to, from)) return to;
   return to.slice(from.length).replace(/^[\\/]/, '');
 }
+
+export function isAbsolute(p) {
+  return p.startsWith('/') || p.startsWith('\\') || /^[A-Za-z]:[\\/]/.test(p);
+}
+
+/** Resolve `p` against `base` (unless it is absolute) and collapse "." and ".." segments. */
+export function resolve(base, p) {
+  const full = isAbsolute(p) || !base ? p : join(base, p);
+  const drive = /^[A-Za-z]:/.exec(full)?.[0] || '';
+  const rest = full.slice(drive.length);
+  const parts = [];
+  for (const part of rest.split(/[\\/]+/)) {
+    if (!part || part === '.') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
+  }
+  return drive + (/^[\\/]/.test(rest) ? sep : '') + parts.join(sep);
+}

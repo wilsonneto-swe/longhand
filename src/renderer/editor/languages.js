@@ -1,15 +1,26 @@
-// Language registry: maps file names to a display name, a CodeMirror language
-// (syntax highlighting only — no completion is ever enabled) and an explorer
-// icon. Adding a language = adding an entry here.
+// Language registry: maps file names to a display name, a CodeMirror language (syntax
+// highlighting), the language server that gives completion and diagnostics (`lsp`), and
+// an explorer icon. The mode always follows the file name. Adding a language = adding an
+// entry here (and, for a server, one in src/main/services/lsp.js).
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
+import { yaml } from '@codemirror/lang-yaml';
+import { sql, StandardSQL } from '@codemirror/lang-sql';
+import { redisSupport } from '../db/redis-language.js';
+import { autocompletion } from '@codemirror/autocomplete';
 import { StreamLanguage } from '@codemirror/language';
 import { csharp } from '@codemirror/legacy-modes/mode/clike';
+import { dockerFile } from '@codemirror/legacy-modes/mode/dockerfile';
+import { properties } from '@codemirror/legacy-modes/mode/properties';
+import { shell } from '@codemirror/legacy-modes/mode/shell';
+import { diff } from '@codemirror/legacy-modes/mode/diff';
+import { httpLanguage } from '../http/language.js';
+import { httpEditorExtensions } from '../http/editor.js';
 
 // The C# grammar is CodeMirror's legacy (stream) tokenizer. It does not tell
 // method calls or types apart from other identifiers, so add a few cheap
-// heuristics to get closer to VS Code's colouring.
+// heuristics to colour them.
 const csharpEnhanced = {
   ...csharp,
   token(stream, state) {
@@ -31,32 +42,75 @@ const csharpEnhanced = {
   },
 };
 const csharpLanguage = StreamLanguage.define(csharpEnhanced);
+const dockerfileLanguage = StreamLanguage.define(dockerFile);
+const dotenvLanguage = StreamLanguage.define(properties);
+const shellLanguage = StreamLanguage.define(shell);
+const diffLanguage = StreamLanguage.define(diff);
 
 const icon = (text, color) => ({ text, color });
 
+// `lsp`: which language server (src/main/services/lsp.js) and LSP language id; `dotenv`
+// has no server: Longhand checks and completes it itself (src/renderer/lsp/dotenv.js).
+const ts = (languageId) => ({ server: 'typescript', languageId });
+
 export const LANGUAGES = [
-  { id: 'python', name: 'Python', extensions: ['py', 'pyw', 'pyi'], support: () => python(), icon: icon('py', '#4B9CD3') },
-  { id: 'javascript', name: 'JavaScript', extensions: ['js', 'mjs', 'cjs'], support: () => javascript({ jsx: true }), icon: icon('JS', '#CBCB41') },
-  { id: 'javascriptreact', name: 'JavaScript JSX', extensions: ['jsx'], support: () => javascript({ jsx: true }), icon: icon('JSX', '#519ABA') },
-  { id: 'typescript', name: 'TypeScript', extensions: ['ts', 'mts', 'cts'], support: () => javascript({ typescript: true }), icon: icon('TS', '#519ABA') },
-  { id: 'typescriptreact', name: 'TypeScript JSX', extensions: ['tsx'], support: () => javascript({ typescript: true, jsx: true }), icon: icon('TSX', '#519ABA') },
-  { id: 'csharp', name: 'C#', extensions: ['cs', 'csx'], support: () => csharpLanguage, icon: icon('C#', '#B180D7') },
-  { id: 'json', name: 'JSON', extensions: ['json', 'jsonc', 'code-workspace'], filenames: ['.prettierrc', '.babelrc', '.eslintrc'], support: () => json(), icon: icon('{}', '#CBCB41') },
+  { id: 'python', name: 'Python', extensions: ['py', 'pyw', 'pyi'], support: () => python(), lsp: { server: 'python', languageId: 'python' }, icon: icon('py', '#6FD6C2') },
+  { id: 'javascript', name: 'JavaScript', extensions: ['js', 'mjs', 'cjs'], support: () => javascript({ jsx: true }), lsp: ts('javascript'), icon: icon('js', '#F2B77E') },
+  { id: 'javascriptreact', name: 'JavaScript JSX', extensions: ['jsx'], support: () => javascript({ jsx: true }), lsp: ts('javascriptreact'), icon: icon('jsx', '#7DA6FF') },
+  { id: 'typescript', name: 'TypeScript', extensions: ['ts', 'mts', 'cts'], support: () => javascript({ typescript: true }), lsp: ts('typescript'), icon: icon('ts', '#7DA6FF') },
+  { id: 'typescriptreact', name: 'TypeScript JSX', extensions: ['tsx'], support: () => javascript({ typescript: true, jsx: true }), lsp: ts('typescriptreact'), icon: icon('tsx', '#7DA6FF') },
+  { id: 'csharp', name: 'C#', extensions: ['cs', 'csx'], support: () => csharpLanguage, lsp: { server: 'csharp', languageId: 'csharp' }, icon: icon('c#', '#C3A6FF') },
+  { id: 'json', name: 'JSON', extensions: ['json', 'jsonc', 'code-workspace'], filenames: ['.prettierrc', '.babelrc', '.eslintrc'], support: () => json(), icon: icon('{}', '#C3A6FF') },
+  { id: 'yaml', name: 'YAML', extensions: ['yml', 'yaml'], support: () => yaml(), lsp: { server: 'yaml', languageId: 'yaml' }, icon: icon('yml', '#FF8A75') },
+  {
+    id: 'dockerfile',
+    name: 'Dockerfile',
+    extensions: ['dockerfile', 'containerfile'],
+    filenames: ['Dockerfile', 'Containerfile'],
+    match: (base) => /^(Docker|Container)file[.-]/i.test(base),
+    support: () => dockerfileLanguage,
+    lsp: { server: 'dockerfile', languageId: 'dockerfile' },
+    icon: icon('dk', '#7DA6FF'),
+  },
+  {
+    id: 'dotenv',
+    name: 'Environment Variables',
+    extensions: ['env'],
+    filenames: ['.env'],
+    match: (base) => /^\.env\./.test(base),
+    support: () => dotenvLanguage,
+    icon: icon('env', '#F2B77E'),
+  },
+  // Queries: a query tab bound to a connection switches to its dialect (src/renderer/db/query.js).
+  { id: 'sql', name: 'SQL', extensions: ['sql'], support: () => [sql({ dialect: StandardSQL, upperCaseKeywords: true }), autocompletion()], icon: icon('sql', '#6FD6C2') },
+  // Redis commands, one per line: the consoles of Redis connections (src/renderer/db/query.js).
+  { id: 'redis', name: 'Redis', extensions: ['redis'], support: () => redisSupport(), icon: icon('rd', '#FF8A75') },
+  // Requests sent with httpyac (src/main/services/http.js, src/renderer/http/).
+  { id: 'http', name: 'HTTP', extensions: ['http', 'rest'], support: () => [httpLanguage, httpEditorExtensions], icon: icon('⇄', '#6FD6C2') },
+  { id: 'shellscript', name: 'Shell Script', extensions: ['sh', 'bash', 'zsh'], support: () => shellLanguage, icon: icon('sh', '#6FD6C2') },
+  { id: 'diff', name: 'Diff', extensions: ['diff', 'patch'], support: () => diffLanguage, icon: icon('±', '#F2B77E') },
 ];
+
+export const languageById = (id) => LANGUAGES.find((l) => l.id === id) || null;
 
 export const PLAIN_TEXT = { id: 'plaintext', name: 'Plain Text', extensions: ['txt'], support: () => [], icon: null };
 
 // Icons for common files that have no highlighting (yet).
 const EXTRA_ICONS = {
-  md: icon('M↓', '#519ABA'),
-  html: icon('<>', '#E37933'),
-  css: icon('#', '#519ABA'),
-  sln: icon('sln', '#B180D7'),
-  csproj: icon('xml', '#B180D7'),
-  xml: icon('xml', '#E37933'),
-  yml: icon('yml', '#A074C4'),
-  yaml: icon('yml', '#A074C4'),
-  sh: icon('$', '#89E051'),
+  md: icon('#', '#7DA6FF'),
+  html: icon('<>', '#FF8A75'),
+  css: icon('css', '#C3A6FF'),
+  sln: icon('sln', '#C3A6FF'),
+  csproj: icon('xml', '#C3A6FF'),
+  xml: icon('<>', '#F2B77E'),
+  toml: icon('{}', '#C3A6FF'),
+  txt: icon('txt', '#8A90A0'),
+  lock: icon('lk', '#8A90A0'),
+  png: icon('img', '#6FD6C2'),
+  jpg: icon('img', '#6FD6C2'),
+  svg: icon('svg', '#F2B77E'),
+  rs: icon('rs', '#F2B77E'),
+  go: icon('go', '#6FD6C2'),
 };
 
 function extensionOf(name) {
@@ -68,7 +122,7 @@ export function languageForFile(name) {
   if (!name) return PLAIN_TEXT;
   const base = name.split(/[\\/]/).pop();
   const ext = extensionOf(base);
-  return LANGUAGES.find((l) => l.filenames?.includes(base) || l.extensions.includes(ext)) || PLAIN_TEXT;
+  return LANGUAGES.find((l) => l.filenames?.includes(base) || l.extensions.includes(ext) || l.match?.(base)) || PLAIN_TEXT;
 }
 
 export function iconForFile(name) {
@@ -76,7 +130,7 @@ export function iconForFile(name) {
   return lang.icon || EXTRA_ICONS[extensionOf(name)] || null;
 }
 
-/** Guess indentation (tabs vs spaces and size) like VS Code's detectIndentation. */
+/** Guess indentation (tabs vs spaces and size) from the text. */
 export function detectIndentation(text, fallbackSize = 4) {
   const lines = text.slice(0, 100_000).split('\n', 1000);
   let tabLines = 0;

@@ -1,6 +1,7 @@
 // End-to-end smoke test: launches the real Electron app on a copy of the
 // sample project and drives it with Playwright (keyboard shortcuts, explorer,
-// editor, terminal). Run with `npm test`. Screenshots go to test-results/.
+// editor, terminal, Run Without Debugging). Part of `npm test`, with languages.mjs,
+// debug.mjs and agents.mjs. Screenshots go to test-results/.
 import { _electron as electron } from 'playwright-core';
 import electronPath from 'electron';
 import fs from 'node:fs';
@@ -8,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { emulateFocus } from './lib.mjs';
 
 const appDir = path.resolve(import.meta.dirname, '..');
 const resultsDir = path.join(appDir, 'test-results');
@@ -17,6 +19,9 @@ fs.mkdirSync(resultsDir, { recursive: true });
 const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'longhand-ws-'));
 fs.cpSync(path.join(appDir, 'test', 'fixtures', 'sample-project'), workspace, { recursive: true });
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'longhand-profile-'));
+// Claude Code's IDE lock files go to a temporary folder, never the user's ~/.claude/ide.
+const claudeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'longhand-claude-'));
+const toolsDir = process.env.LONGHAND_TOOLS_DIR || path.join(os.homedir(), '.cache', 'longhand-test-tools');
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const errors = [];
@@ -25,9 +30,10 @@ let passed = 0;
 const app = await electron.launch({
   executablePath: electronPath,
   args: [appDir, workspace],
-  env: { ...process.env, LONGHAND_USER_DATA: userData },
+  env: { ...process.env, LONGHAND_USER_DATA: userData, CLAUDE_CONFIG_DIR: claudeDir, LONGHAND_TOOLS_DIR: toolsDir, LONGHAND_NO_FOCUS: '1' },
 });
 const page = await app.firstWindow();
+await emulateFocus(page);
 page.on('pageerror', (err) => errors.push(err.message));
 page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
 
@@ -65,14 +71,15 @@ const openFromExplorer = async (name) => {
   await waitFor(async () => (await page.textContent('.tab.active .tab-label')) === name, `tab ${name} active`);
 };
 
+// The syntax colours of design/DESIGN.md.
 const COLORS = {
-  keyword: 'rgb(86, 156, 214)', // #569CD6
-  control: 'rgb(197, 134, 192)', // #C586C0
-  string: 'rgb(206, 145, 120)', // #CE9178
-  comment: 'rgb(106, 153, 85)', // #6A9955
-  func: 'rgb(220, 220, 170)', // #DCDCAA
-  type: 'rgb(78, 201, 176)', // #4EC9B0
-  number: 'rgb(181, 206, 168)', // #B5CEA8
+  keyword: 'rgb(195, 166, 255)', // lavender #C3A6FF
+  control: 'rgb(195, 166, 255)', // lavender too
+  string: 'rgb(242, 183, 126)', // peach #F2B77E
+  comment: 'rgb(138, 144, 160)', // muted #8A90A0, italic
+  func: 'rgb(125, 166, 255)', // blue #7DA6FF
+  type: 'rgb(111, 214, 194)', // teal #6FD6C2
+  number: 'rgb(242, 183, 126)', // peach
 };
 
 console.log('Longhand smoke test');
@@ -92,7 +99,7 @@ await step('expands folders lazily', async () => {
   await page.waitForSelector(`.tree-row[data-path$="${path.sep}strings.ts"]`);
 });
 
-await step('opens Python with line numbers and Dark+ highlighting', async () => {
+await step('opens Python with line numbers and syntax highlighting', async () => {
   await openFromExplorer('hello.py');
   const lineNumbers = await page.$$eval('.cm-lineNumbers .cm-gutterElement', (els) => els.map((e) => e.textContent).filter(Boolean));
   assert.ok(lineNumbers.includes('1') && lineNumbers.includes('26'), `line numbers: ${lineNumbers.slice(0, 5)}...`);
@@ -102,7 +109,8 @@ await step('opens Python with line numbers and Dark+ highlighting', async () => 
   assert.equal(await tokenColor('# Build the greeting'), COLORS.comment, 'comment');
   assert.equal(await tokenColor('greet'), COLORS.func, 'function name');
   assert.equal(await tokenColor('3.14'), COLORS.number, 'number');
-  assert.equal(await page.textContent('#statusbar-right'), 'Ln 1, Col 1Spaces: 4UTF-8LFPython');
+  // Then the language server's state (its name while it starts).
+  assert.match(await page.textContent('#statusbar-right'), /^Ln 1, Col 1Spaces: 4UTF-8LFPython/);
   await page.screenshot({ path: path.join(resultsDir, 'python.png') });
 });
 
@@ -131,12 +139,17 @@ await step('highlights TypeScript and JavaScript', async () => {
   assert.match(await page.textContent('#statusbar-right'), /JavaScript/);
 });
 
-await step('has no autocompletion popup while typing', async () => {
+await step('completes from the TypeScript language server while typing', async () => {
+  // The status bar shows when the file's language server is ready.
+  await waitFor(() => page.$('.statusbar-item.lsp-status.ready'), 'TypeScript language server ready', 30000);
   await page.click('.cm-content');
   await page.keyboard.press(`${mod}+End`);
   await page.keyboard.type('\nconsole.lo');
-  await page.waitForTimeout(400);
-  assert.equal(await page.$('.cm-tooltip-autocomplete'), null);
+  await waitFor(() => page.$('.cm-tooltip-autocomplete'), 'completion popup', 30000);
+  const labels = await page.$$eval('.cm-tooltip-autocomplete .cm-completionLabel', (els) => els.map((e) => e.textContent));
+  assert.ok(labels.includes('log'), `completions: ${labels}`);
+  await page.keyboard.press('Escape');
+  await waitFor(async () => !(await page.$('.cm-tooltip-autocomplete')), 'popup closed');
 });
 
 await step('marks the tab dirty and saves with Cmd/Ctrl+S', async () => {
@@ -251,19 +264,19 @@ await step('opens find with Cmd/Ctrl+F', async () => {
   assert.equal(await page.$('.cm-search'), null);
 });
 
-// --- Run (F5) ----------------------------------------------------------------
+// --- Run Without Debugging (Ctrl+F5; F5 debugs, see debug.mjs) ---------------------
 
 const runOutput = (text, timeout = 15000) => waitFor(async () => (await terminalText()).includes(text), `run output "${text}"`, timeout);
 const writeConfig = (content, dir = workspace) =>
   fs.writeFileSync(path.join(dir, 'longhand.json'), typeof content === 'string' ? content : JSON.stringify(content));
 
-await step('F5 saves and runs the current Python file in a "Run" terminal', async () => {
+await step('Ctrl+F5 saves and runs the current Python file in a "Run" terminal', async () => {
   await openFromExplorer('hello.py');
   await page.click('.cm-content');
   await page.keyboard.press(`${mod}+End`);
   await page.keyboard.type('\nprint("edited-" + str(6 * 7))');
   assert.ok(await page.$('.tab.active.dirty'));
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('edited-42');
   assert.ok(!(await page.$('.tab.active.dirty')), 'saved before running');
   const terminals = await page.$$eval('#terminal-select option', (os) => os.map((o) => o.textContent));
@@ -271,28 +284,28 @@ await step('F5 saves and runs the current Python file in a "Run" terminal', asyn
   assert.ok(await page.evaluate(() => document.querySelector('.cm-editor').contains(document.activeElement)), 'focus stays in the editor');
 });
 
-await step('F5 runs JavaScript and TypeScript files with node', async () => {
+await step('Ctrl+F5 runs JavaScript and TypeScript files with node', async () => {
   await openFromExplorer('util.js');
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('true 6 null undefined true');
   await openFromExplorer('app.ts');
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('ts-ok true');
 });
 
-await step('F5 runs a single C# file with dotnet', async () => {
+await step('Ctrl+F5 runs a single C# file with dotnet', async () => {
   if (spawnSync('dotnet', ['--version']).status !== 0) return console.log('    (dotnet not installed: skipped)');
   fs.writeFileSync(path.join(workspace, 'Hello.cs'), 'Console.WriteLine($"cs-{6 * 7}");\n');
   await page.waitForSelector(`.tree-row[data-path$="${path.sep}Hello.cs"]`);
   await openFromExplorer('Hello.cs');
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('cs-42', 90000);
 });
 
 await step('ignores a longhand.json that is not at the folder root', async () => {
   writeConfig({ run: { command: 'echo nested-$((1+1))' } }, path.join(workspace, 'src'));
   await openFromExplorer('hello.py');
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('edited-42');
   assert.ok(!(await terminalText()).includes('nested-2'));
 });
@@ -309,29 +322,29 @@ await step('a root longhand.json replaces the default (comments, variables, cwd)
       '}',
     ].join('\n')
   );
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput(`project:${path.basename(workspace)}:42 cwd=src`);
 });
 
 await step('per-language commands in the config win over "command"', async () => {
   writeConfig({ run: { command: 'echo all-$((2+2))', languages: { python: 'echo python-$((3+3))' } } });
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('python-6');
   await openFromExplorer('util.js');
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('all-4');
 });
 
-await step('F5 interrupts a program that is still running; Shift+F5 stops it', async () => {
+await step('Ctrl+F5 interrupts a program that is still running; Shift+F5 stops it', async () => {
   writeConfig({ run: 'sleep 30' });
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await page.waitForTimeout(800);
   writeConfig({ run: 'echo after-$((2+3))' });
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await runOutput('after-5', 5000);
 
   writeConfig({ run: 'sleep 30' });
-  await page.keyboard.press('F5');
+  await page.keyboard.press('Control+F5');
   await page.waitForTimeout(800);
   await page.keyboard.press('Shift+F5');
   await page.click('.terminal-instance:not(.hidden) .xterm');
@@ -360,8 +373,9 @@ await app.close();
 
 // --- second launch, same profile, no folder argument: session is restored ---
 async function launch(profile, args = []) {
-  const a = await electron.launch({ executablePath: electronPath, args: [appDir, ...args], env: { ...process.env, LONGHAND_USER_DATA: profile } });
+  const a = await electron.launch({ executablePath: electronPath, args: [appDir, ...args], env: { ...process.env, LONGHAND_USER_DATA: profile, CLAUDE_CONFIG_DIR: claudeDir, LONGHAND_TOOLS_DIR: toolsDir, LONGHAND_NO_FOCUS: '1' } });
   const p = await a.firstWindow();
+  await emulateFocus(p);
   p.on('pageerror', (err) => errors.push(err.message));
   await p.waitForSelector('body.ready', { timeout: 15000 });
   return [a, p];
@@ -383,10 +397,10 @@ async function launch(profile, args = []) {
 {
   const freshProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'longhand-profile-'));
   const [app3, page3] = await launch(freshProfile);
-  await step('starts empty with no folder (Open Folder button, watermark, purple status bar)', async () => {
+  await step('starts empty with no folder (Open Folder button, the watermark, no repository)', async () => {
     assert.ok(await page3.evaluate(() => document.querySelector('#explorer-empty').checkVisibility()));
     assert.ok(await page3.evaluate(() => document.querySelector('#watermark').checkVisibility()));
-    assert.equal(await page3.evaluate(() => getComputedStyle(document.querySelector('#statusbar')).backgroundColor), 'rgb(104, 33, 122)');
+    assert.equal(await page3.getAttribute('#repo-pill', 'aria-label'), 'No folder open. Switch branch or worktree');
     await page3.screenshot({ path: path.join(resultsDir, 'empty.png') });
   });
   await app3.close();
@@ -395,4 +409,5 @@ async function launch(profile, args = []) {
 
 fs.rmSync(workspace, { recursive: true, force: true });
 fs.rmSync(userData, { recursive: true, force: true });
+fs.rmSync(claudeDir, { recursive: true, force: true });
 console.log(`\n${passed} checks passed. Screenshots in ${path.relative(process.cwd(), resultsDir)}/`);

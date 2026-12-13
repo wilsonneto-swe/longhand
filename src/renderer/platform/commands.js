@@ -1,4 +1,4 @@
-// Command registry + keybinding service, modelled on VS Code's: every action is
+// Command registry + keybinding service: every action is
 // a command id; keybindings, menus, and buttons all just run commands.
 //
 // Keybindings are dispatched in the capture phase on `window`, so they work no

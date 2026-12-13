@@ -1,7 +1,9 @@
-// Layout service: visibility and size of the side bar and the panel, the
-// draggable sashes between parts, and persistence of all of it.
+// Layout service: visibility and size of the side bar and the panel, which view each
+// shows (side bar: Explorer, Source Control, Run and Debug or Database; panel: Terminal,
+// Problems, Debug Console or HTTP), the draggable sashes between parts (the 8px gaps between
+// the panels), and persistence of all of it.
 const STORAGE_KEY = 'longhand.layout';
-const DEFAULTS = { sidebarVisible: true, sidebarWidth: 260, panelVisible: false, panelHeight: 280, panelMaximized: false };
+const DEFAULTS = { sidebarVisible: true, sidebarWidth: 260, panelVisible: false, panelHeight: 212, panelMaximized: false, panelView: 'terminal' };
 const SIDEBAR_MIN = 170;
 const PANEL_MIN = 80;
 const EDITOR_MIN = 80;
@@ -9,12 +11,18 @@ const EDITOR_MIN = 80;
 const $ = (sel) => document.querySelector(sel);
 
 function load() {
+  let saved = {};
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   } catch {
-    return { ...DEFAULTS };
+    /* defaults */
   }
+  const state = { ...DEFAULTS, ...saved, sidebarView: 'explorer' };
+  if (!['terminal', 'debug', 'problems', 'http'].includes(state.panelView)) state.panelView = 'terminal';
+  return state;
 }
+
+const VIEW_TITLES = { explorer: 'Explorer', scm: 'Source Control', debug: 'Run and Debug', db: 'Database' };
 
 export class Layout {
   constructor() {
@@ -25,7 +33,12 @@ export class Layout {
     this.panel = $('#panel');
     this.panelSash = $('#panel-sash');
     this.mainColumn = $('#main-column');
-    this.activityExplorer = $('#activity-explorer');
+    this.sidebarTitle = $('#sidebar-title');
+    this.activity = { explorer: $('#activity-explorer'), scm: $('#activity-scm'), debug: $('#activity-debug'), db: $('#activity-db') };
+    this.views = { explorer: $('#explorer'), scm: $('#scm-view'), debug: $('#debug-view'), db: $('#db-view') };
+    this.panelViews = { terminal: $('#terminal-container'), debug: $('#debug-console'), problems: $('#problems-view'), http: $('#http-view') };
+    this.panelTabs = { terminal: $('#panel-tab-terminal'), debug: $('#panel-tab-debug'), problems: $('#panel-tab-problems'), http: $('#panel-tab-http') };
+    this.terminalActions = $('#terminal-actions');
 
     this.installSash(this.sidebarSash, 'x', () => this.state.sidebarWidth, (v) => (this.state.sidebarWidth = v), DEFAULTS.sidebarWidth);
     this.installSash(this.panelSash, 'y', () => this.state.panelHeight, (v) => (this.state.panelHeight = v), DEFAULTS.panelHeight);
@@ -42,8 +55,30 @@ export class Layout {
     return this.state.sidebarVisible;
   }
 
+  /** 'explorer', 'scm', 'debug' or 'db': the view shown in the side bar. */
+  get sidebarView() {
+    return this.state.sidebarView;
+  }
+
+  showView(view) {
+    this.state.sidebarView = view;
+    this.state.sidebarVisible = true;
+    this.apply();
+  }
+
   get panelVisible() {
     return this.state.panelVisible;
+  }
+
+  /** 'terminal', 'debug' (Debug Console), 'problems' or 'http'. */
+  get panelView() {
+    return this.state.panelView;
+  }
+
+  showPanel(view) {
+    this.state.panelView = view;
+    this.state.panelVisible = true;
+    this.apply();
   }
 
   get panelMaximized() {
@@ -80,17 +115,25 @@ export class Layout {
     const root = document.documentElement.style;
     this.sidebar.classList.toggle('hidden', !s.sidebarVisible);
     this.sidebarSash.classList.toggle('hidden', !s.sidebarVisible);
-    this.activityExplorer.classList.toggle('active', s.sidebarVisible);
+    for (const [name, element] of Object.entries(this.views)) element.classList.toggle('hidden', name !== s.sidebarView);
+    this.sidebarTitle.textContent = VIEW_TITLES[s.sidebarView];
+    for (const [name, element] of Object.entries(this.activity)) element.classList.toggle('active', s.sidebarVisible && s.sidebarView === name);
+    document.getElementById('toggle-sidebar-button')?.classList.toggle('active', s.sidebarVisible);
+    document.getElementById('toggle-panel-button')?.classList.toggle('active', s.panelVisible);
     root.setProperty('--sidebar-width', `${this.clampSidebar(s.sidebarWidth)}px`);
 
     this.panel.classList.toggle('hidden', !s.panelVisible);
     this.panelSash.classList.toggle('hidden', !s.panelVisible || s.panelMaximized);
     this.mainColumn.classList.toggle('panel-maximized', this.panelMaximized);
+    for (const [name, element] of Object.entries(this.panelViews)) element.classList.toggle('hidden', name !== s.panelView);
+    for (const [name, element] of Object.entries(this.panelTabs)) element.classList.toggle('active', name === s.panelView);
+    this.terminalActions.classList.toggle('hidden', s.panelView !== 'terminal');
     root.setProperty('--panel-height', `${this.clampPanel(s.panelHeight)}px`);
 
     if (persist) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        const { sidebarView, ...saved } = s;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
       } catch {
         /* storage unavailable: layout just won't persist */
       }

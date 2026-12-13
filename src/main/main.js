@@ -1,16 +1,30 @@
 // Main process entry: creates the window, wires services and the menu.
-const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { buildMenu } = require('./menu');
 const { registerFileService } = require('./services/files');
 const { registerTerminalService } = require('./services/terminal');
+const { registerGitService } = require('./services/git');
+const { registerLspService } = require('./services/lsp');
+const { registerDapService } = require('./services/dap');
+const { registerHttpService } = require('./services/http');
+const { registerDbService } = require('./services/db');
+const { registerSearchService } = require('./services/search');
+const automation = require('./services/automation');
+const ide = require('./services/ide');
+const { registerIdeService } = ide;
 
 app.setName('Longhand');
 const ICON_PATH = path.join(__dirname, '..', '..', 'build', 'icon.png');
 // Lets tests (or a second profile) use an isolated settings/session directory.
 if (process.env.LONGHAND_USER_DATA) app.setPath('userData', process.env.LONGHAND_USER_DATA);
+
+// One Longhand per profile: a second launch (`longhand <path>`, the Dock, a script)
+// hands its paths to the running window instead of opening another one.
+const isPrimaryInstance = app.requestSingleInstanceLock();
+if (!isPrimaryInstance) app.quit();
 
 // --- window state (size/position) ------------------------------------------
 
@@ -49,12 +63,12 @@ function describePath(p) {
   }
 }
 
-function pathsFromArgs(argv) {
+function pathsFromArgs(argv, cwd = process.cwd()) {
   const appPath = path.resolve(app.getAppPath());
   const paths = [];
   for (const arg of argv.slice(1)) {
     if (arg.startsWith('-')) continue;
-    const p = path.resolve(arg.replace(/^~(?=$|\/|\\)/, os.homedir()));
+    const p = path.resolve(cwd, arg.replace(/^~(?=$|\/|\\)/, os.homedir()));
     if (p === appPath) continue; // `electron .` in development
     const described = describePath(p);
     if (described) paths.push(described);
@@ -64,6 +78,30 @@ function pathsFromArgs(argv) {
 
 let pendingOpenPaths = []; // received before the renderer asked for them
 let rendererReady = false;
+
+// Automated tests show windows without taking the keyboard from whatever the person at the
+// machine is typing into (and without their keystrokes landing in the test).
+const noFocus = !!process.env.LONGHAND_NO_FOCUS;
+
+function showWindow(win) {
+  if (win.isMinimized()) win.restore();
+  if (noFocus) {
+    win.showInactive();
+    return;
+  }
+  win.show();
+  if (process.platform === 'darwin') app.focus({ steal: true });
+  win.focus();
+}
+
+app.on('second-instance', (_event, argv, workingDirectory) => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) return;
+  const paths = pathsFromArgs(argv, workingDirectory);
+  if (paths.length && rendererReady) win.webContents.send('app:openPaths', paths);
+  else pendingOpenPaths.push(...paths);
+  showWindow(win);
+});
 
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
@@ -91,13 +129,14 @@ function createWindow() {
     height: state.height || 800,
     minWidth: 400,
     minHeight: 270,
-    backgroundColor: '#1e1e1e',
+    backgroundColor: '#0b0c10',
     icon: process.platform === 'darwin' ? undefined : ICON_PATH, // Windows/Linux taskbar
     show: false,
     title: 'Longhand',
-    // On macOS draw our own title bar like VS Code; elsewhere keep the native frame.
-    titleBarStyle: isMac ? 'hiddenInset' : 'default',
-    trafficLightPosition: isMac ? { x: 10, y: 9 } : undefined,
+    // On macOS the window's buttons sit inside Longhand's 46px title bar; elsewhere the native
+    // frame (and its menu) stays, with the title bar below it.
+    titleBarStyle: isMac ? 'hidden' : 'default',
+    trafficLightPosition: isMac ? { x: 16, y: 16 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       contextIsolation: true,
@@ -108,9 +147,9 @@ function createWindow() {
   });
 
   if (state.maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => (noFocus ? win.showInactive() : win.show()));
 
-  // Lifecycle: like VS Code, the renderer can veto closing (unsaved files).
+  // Lifecycle: the renderer can veto closing (unsaved files).
   // It reports whether anything is dirty; if so we ask it to handle the close.
   let edited = false;
   let closeConfirmed = false;
@@ -122,6 +161,8 @@ function createWindow() {
     }
   });
 
+  // A reload drops the agent requests the old page was handling.
+  win.webContents.on('did-start-loading', () => automation.rendererReset());
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
@@ -147,7 +188,29 @@ function registerAppIpc() {
     const openPaths = [...pathsFromArgs(process.argv), ...pendingOpenPaths];
     pendingOpenPaths = [];
     rendererReady = true;
-    return { platform: process.platform, homedir: os.homedir(), pathSep: path.sep, openPaths, version: app.getVersion() };
+    return {
+      platform: process.platform,
+      homedir: os.homedir(),
+      pathSep: path.sep,
+      openPaths,
+      version: app.getVersion(),
+      appPath: app.getAppPath(),
+      isPackaged: app.isPackaged,
+    };
+  });
+
+  ipcMain.on('app:copyText', (_e, text) => clipboard.writeText(String(text)));
+  // An agent asked to show something: bring the window to the front.
+  ipcMain.on('window:focus', (event) => {
+    const win = winOf(event);
+    if (win) showWindow(win);
+  });
+  // An agent is waiting for the user: ask for attention without stealing focus.
+  ipcMain.on('window:attention', (event) => {
+    const win = winOf(event);
+    if (!win || win.isFocused()) return;
+    if (process.platform === 'darwin') app.dock.bounce('informational');
+    else win.flashFrame(true);
   });
 
   ipcMain.on('window:setEdited', (event, value) => winOf(event)?.__setEdited(!!value));
@@ -171,14 +234,33 @@ function registerAppIpc() {
 
 // --- startup ---------------------------------------------------------------
 
+const menuOptions = {
+  agentConnections: () => automation.isEnabled(),
+  // Agents: the local socket (CLI / stdio MCP) and Claude Code's /ide server together.
+  setAgentConnections: (value) => {
+    automation.setEnabled(value);
+    if (value) ide.start();
+    else ide.stop();
+  },
+};
+
 app.whenReady().then(() => {
+  if (!isPrimaryInstance) return;
   // In development the Dock shows Electron's icon; the packaged app gets the
   // icon from its bundle.
   if (process.platform === 'darwin' && !app.isPackaged) app.dock.setIcon(ICON_PATH);
   registerAppIpc();
   registerFileService();
   registerTerminalService();
-  buildMenu();
+  registerGitService();
+  registerLspService();
+  registerDapService();
+  registerHttpService();
+  registerDbService();
+  registerSearchService();
+  automation.registerAutomationService({ onEnabled: () => buildMenu(menuOptions) });
+  registerIdeService();
+  buildMenu(menuOptions);
   createWindow();
 
   app.on('activate', () => {

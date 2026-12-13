@@ -11,21 +11,72 @@
   </head>
   <body>
     <div class="workbench" id="workbench">
-      <div class="titlebar" id="titlebar"><div class="titlebar-title" id="titlebar-title">Longhand</div></div>
+      <!-- Title bar: the repository / branch / worktree pill, the search pill (⌘K), layout toggles -->
+      <header class="titlebar" id="titlebar">
+        <div class="titlebar-side titlebar-left">
+          <button class="repo-pill" id="repo-pill" type="button">
+            <svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" /><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" /><path d="M9 7h6" /></svg>
+            <span class="repo-name" id="repo-name">Longhand</span>
+            <span class="repo-branch hidden" id="repo-branch-group">
+              <span class="repo-sep" aria-hidden="true">/</span>
+              <svg class="i thick" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2" /><circle cx="6.5" cy="18.5" r="2" /><circle cx="17.5" cy="7.5" r="2" /><path d="M6.5 7.5v9" /><path d="M17.5 9.5c0 4.5-5.5 4-10 7.5" /></svg>
+              <span class="repo-branch-name" id="repo-branch"></span>
+            </span>
+            <span class="worktree-chip hidden" id="worktree-chip">
+              <svg class="i thick" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="10" height="13" rx="2.5" /><path d="M9.5 3.5h8a3 3 0 0 1 3 3v9" /></svg>
+              <span>Worktree</span>
+            </span>
+            <svg class="i chevron" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        </div>
+        <button class="search-pill" id="search-pill" type="button">
+          <svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+          <span class="search-pill-text">Search files, symbols, text and commands</span>
+          <kbd class="search-pill-key" id="search-pill-key">⌘K</kbd>
+        </button>
+        <div class="titlebar-side titlebar-right">
+          <span class="titlebar-title" id="titlebar-title">Longhand</span>
+          <button class="icon-button" id="toggle-sidebar-button" type="button" title="Toggle Side Bar">
+            <svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" /><path d="M9.5 4.5v15" /></svg>
+          </button>
+          <button class="icon-button" id="toggle-panel-button" type="button" title="Toggle Panel">
+            <svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" /><path d="M3.5 14.5h17" /></svg>
+          </button>
+        </div>
+      </header>
 
       <div class="workbench-body">
-        <!-- Activity bar -->
-        <nav class="activitybar" id="activitybar">
-          <button class="activity-item active codicon codicon-files" id="activity-explorer" data-tooltip="Explorer"></button>
+        <!-- Activity rail -->
+        <nav class="activitybar" id="activitybar" aria-label="Views">
+          <button class="activity-item active" id="activity-explorer" type="button" aria-label="Explorer">
+            <svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h6.5l4 4V17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2z" /><path d="M14 3.5V8h4.5" /><path d="M3.5 8v11a2 2 0 0 0 2 2h8.5" /></svg>
+          </button>
+          <button class="activity-item" id="activity-search" type="button" aria-label="Search">
+            <svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+          </button>
+          <button class="activity-item" id="activity-scm" type="button" aria-label="Source Control">
+            <svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2" /><circle cx="6.5" cy="18.5" r="2" /><circle cx="17.5" cy="7.5" r="2" /><path d="M6.5 7.5v9" /><path d="M17.5 9.5c0 4.5-5.5 4-10 7.5" /></svg>
+            <span class="activity-badge hidden" id="scm-badge"></span>
+          </button>
+          <button class="activity-item" id="activity-debug" type="button" aria-label="Run and Debug">
+            <svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5v-13z" /></svg>
+          </button>
+          <button class="activity-item" id="activity-db" type="button" aria-label="Database">
+            <svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8" /><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6" /><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8" /></svg>
+          </button>
         </nav>
 
-        <!-- Primary side bar: Explorer -->
+        <!-- Side bar: Explorer, Source Control, Run and Debug, Database -->
         <aside class="sidebar" id="sidebar">
-          <div class="sidebar-title">Explorer</div>
+          <div class="sidebar-header" id="sidebar-header">
+            <span class="sidebar-title" id="sidebar-title">Explorer</span>
+            <div class="sidebar-actions" id="sidebar-actions"></div>
+          </div>
           <div class="explorer" id="explorer">
             <div class="section-header" id="explorer-section-header">
               <span class="codicon codicon-chevron-down twistie"></span>
               <span class="section-title" id="explorer-folder-name">No Folder Opened</span>
+              <span class="branch-chip hidden" id="explorer-branch-chip"></span>
               <div class="section-actions">
                 <button class="action codicon codicon-new-file" data-action="newFile" title="New File..."></button>
                 <button class="action codicon codicon-new-folder" data-action="newFolder" title="New Folder..."></button>
@@ -38,41 +89,82 @@
               <p>You have not yet opened a folder.</p>
               <button class="button" id="open-folder-button">Open Folder</button>
             </div>
+            <section class="outline hidden" id="outline">
+              <div class="outline-header" id="outline-header"><span class="codicon codicon-chevron-down twistie"></span><span>Outline</span></div>
+              <div class="outline-list" id="outline-list"></div>
+            </section>
           </div>
+          <div class="scm-view hidden" id="scm-view"></div>
+          <div class="debug-view hidden" id="debug-view"></div>
+          <div class="db-view hidden" id="db-view"></div>
         </aside>
         <div class="sash sash-vertical" id="sidebar-sash"></div>
 
-        <!-- Editor + panel column -->
+        <!-- Editor and bottom panel -->
         <main class="main-column" id="main-column">
           <section class="editor-part" id="editor-part">
             <div class="editor-title" id="editor-title">
               <div class="tabs" id="tabs" role="tablist"></div>
               <div class="editor-actions">
+                <button class="action codicon codicon-check hidden" id="diff-accept" title="Accept"></button>
+                <button class="action codicon codicon-discard hidden" id="diff-reject" title="Reject"></button>
+                <button class="db-connection hidden" id="db-connection-button" title="Connection of this query"></button>
                 <button class="action codicon codicon-play" id="run-button" title="Run"></button>
+                <button class="action codicon codicon-debug-alt" id="debug-button" title="Start Debugging"></button>
               </div>
             </div>
-            <div class="editor-container" id="editor-container"></div>
+            <nav class="breadcrumb hidden" id="breadcrumb" aria-label="Breadcrumb"></nav>
+            <div class="editor-banner hidden" id="editor-banner"></div>
+            <!-- The editor, and next to it the response of an HTTP request (.http files) -->
+            <div class="editor-split" id="editor-split">
+              <div class="editor-column" id="editor-column">
+                <div class="editor-container" id="editor-container"></div>
+                <!-- Query results below a query editor -->
+                <div class="sash sash-horizontal hidden" id="db-results-sash"></div>
+                <section class="db-results hidden" id="db-results"></section>
+              </div>
+              <div class="sash sash-vertical hidden" id="http-response-sash"></div>
+              <aside class="http-response hidden" id="http-response"></aside>
+            </div>
+            <div class="editor-view hidden" id="editor-view"></div>
             <div class="editor-message" id="editor-message"></div>
+            <div class="debug-toolbar hidden" id="debug-toolbar"></div>
             <div class="watermark" id="watermark">
-              <div class="letterpress">{ }</div>
+              <div class="letterpress" aria-hidden="true">
+                <svg viewBox="250 250 560 520" width="132" height="122"><g transform="translate(22 36)"><path d="M262 652C340 640 470 560 545 450C600 368 620 300 596 262C574 228 520 236 498 292C474 352 466 470 472 560C478 640 500 690 556 690C604 690 636 660 664 628" /><rect class="caret" x="704" y="468" width="38" height="246" rx="12" /></g></svg>
+              </div>
               <dl class="watermark-shortcuts" id="watermark-shortcuts"></dl>
             </div>
           </section>
 
           <div class="sash sash-horizontal" id="panel-sash"></div>
 
-          <!-- Panel: Terminal -->
+          <!-- Bottom panel: Terminal, Problems, Debug Console, HTTP -->
           <section class="panel" id="panel">
             <div class="panel-header">
-              <div class="panel-tabs"><span class="panel-tab active">Terminal</span></div>
+              <div class="panel-tabs" role="tablist">
+                <button class="panel-tab active" id="panel-tab-terminal" data-view="terminal">Terminal</button>
+                <button class="panel-tab" id="panel-tab-problems" data-view="problems">Problems<span class="panel-badge hidden" id="problems-badge"></span></button>
+                <button class="panel-tab" id="panel-tab-debug" data-view="debug">Debug Console</button>
+                <button class="panel-tab" id="panel-tab-http" data-view="http">HTTP</button>
+              </div>
               <div class="panel-actions">
-                <select class="terminal-select" id="terminal-select" title="Select Terminal"></select>
-                <button class="action codicon codicon-add" data-action="newTerminal" title="New Terminal (⌃⇧`)"></button>
-                <button class="action codicon codicon-trash" data-action="killTerminal" title="Kill Terminal"></button>
+                <button class="run-pill" id="panel-run-button" type="button">
+                  <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5v-15z" /></svg>
+                  <span>Run</span><span class="run-pill-key" id="panel-run-key"></span>
+                </button>
+                <span class="panel-actions-group" id="terminal-actions">
+                  <select class="terminal-select" id="terminal-select" title="Select Terminal"></select>
+                  <button class="action codicon codicon-add" data-action="newTerminal" title="New Terminal"></button>
+                  <button class="action codicon codicon-trash" data-action="killTerminal" title="Kill Terminal"></button>
+                </span>
                 <button class="action codicon codicon-chevron-up" data-action="maximize" title="Maximize Panel Size"></button>
-                <button class="action codicon codicon-close" data-action="hidePanel" title="Hide Panel (⌘J)"></button>
+                <button class="action codicon codicon-chevron-down" data-action="hidePanel" title="Hide Panel"></button>
               </div>
             </div>
+            <div class="problems-view hidden" id="problems-view"></div>
+            <div class="debug-console hidden" id="debug-console"></div>
+            <div class="http-view hidden" id="http-view"></div>
             <div class="terminal-container" id="terminal-container"></div>
           </section>
         </main>

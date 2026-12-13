@@ -19,7 +19,7 @@ const ctx = await esbuild.context({
   outdir,
   sourcemap: 'linked',
   minify: !watch,
-  loader: { '.ttf': 'file' },
+  loader: { '.ttf': 'file', '.woff2': 'file', '.woff': 'file' },
   assetNames: '[name]',
   logLevel: 'info',
 });

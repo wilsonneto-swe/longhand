@@ -15,6 +15,14 @@ The icons in Longhand (the explorer, panel, tab and status bar icons) come from 
 
 The icons are used unmodified.
 
+## Fonts
+
+The interface font **Inter** (© The Inter Project Authors, <https://github.com/rsms/inter>) and the
+code font **JetBrains Mono** (© The JetBrains Mono Project Authors,
+<https://github.com/JetBrains/JetBrainsMono>) are bundled from the Fontsource packages
+(`@fontsource/inter`, `@fontsource/jetbrains-mono`). Both are licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org); the license text ships with each package.
+
 ## Libraries bundled into the app
 
 | Project | Used for | License |
@@ -23,6 +31,32 @@ The icons are used unmodified.
 | [CodeMirror 6](https://codemirror.net) (`@codemirror/*`, `@lezer/*`) | Text editor and syntax highlighting | MIT, © Marijn Haverbeke and others |
 | [xterm.js](https://github.com/xtermjs/xterm.js) (`@xterm/xterm`, `@xterm/addon-fit`) | Terminal rendering | MIT, © The xterm.js authors |
 | [node-pty](https://github.com/microsoft/node-pty) | Pseudo-terminals for the shell | MIT, © Microsoft Corporation and others |
+| [@codemirror/lsp-client](https://github.com/codemirror/lsp-client), [@codemirror/merge](https://github.com/codemirror/merge) | Language server client, diffs | MIT, © Marijn Haverbeke and others |
+| [ws](https://github.com/websockets/ws) | WebSocket server for Claude Code's IDE connection | MIT, © Einar Otto Stangvik and others |
+| [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) | JavaScript/TypeScript language server | Apache-2.0, © TypeFox and others |
+| [TypeScript](https://github.com/microsoft/TypeScript) | The TypeScript compiler and tsserver | Apache-2.0, © Microsoft Corporation |
+| [Pyright](https://github.com/microsoft/pyright) | Python language server | MIT, © Microsoft Corporation |
+| [yaml-language-server](https://github.com/redhat-developer/yaml-language-server) | YAML language server | MIT, © Red Hat, Inc. |
+| [dockerfile-language-server-nodejs](https://github.com/rcjsuen/dockerfile-language-server-nodejs) | Dockerfile language server | MIT, © Remy Suen |
+| [httpyac](https://github.com/AnWeber/httpyac) | Sending the requests of .http / .rest files | MIT, © Andreas Weber |
+| [node-postgres](https://github.com/brianc/node-postgres) (`pg`) | PostgreSQL connections | MIT, © Brian Carlson |
+| [node-mssql](https://github.com/tediousjs/node-mssql) (`mssql`) and [Tedious](https://github.com/tediousjs/tedious) | SQL Server connections | MIT, © Patrik Simek and contributors; © Mike D Pilsbury |
+| [yaml](https://github.com/eemeli/yaml) | Reading docker-compose files | ISC, © Eemeli Aro |
+| [ioredis](https://github.com/redis/ioredis) | Redis connections | MIT, © Zihua Li |
+| [codemirror-minimap](https://github.com/replit/codemirror-minimap), [codemirror-indentation-markers](https://github.com/replit/codemirror-indentation-markers) (`@replit/*`) | The editor's minimap and indent guides | MIT, © Brady Madden; © Sergei Chestakov |
+| [SQLite](https://sqlite.org), through Node.js's built-in `node:sqlite` | SQLite databases | Public domain |
+
+## Downloaded on first use (not bundled)
+
+Longhand downloads or installs these tools into its profile folder (`tools/`) the first time
+they are needed, from their official releases:
+
+| Project | Used for | License |
+| --- | --- | --- |
+| [netcoredbg](https://github.com/Samsung/netcoredbg) | .NET debugger | MIT, © Samsung Electronics Co., Ltd. |
+| [debugpy](https://github.com/microsoft/debugpy) | Python debugger (installed with pip for the project's Python) | MIT, © Microsoft Corporation |
+| [vscode-js-debug](https://github.com/microsoft/vscode-js-debug) | JavaScript/TypeScript debugger | MIT, © Microsoft Corporation |
+| [csharp-ls](https://github.com/razzmatazz/csharp-language-server) | C# language server (a `dotnet tool`) | MIT, © Saulius Menkevičius |
 
 ## Development-only tools (not shipped with the app)
 
@@ -31,12 +65,7 @@ The icons are used unmodified.
 | [esbuild](https://github.com/evanw/esbuild) | Bundling the renderer | MIT |
 | [Playwright](https://github.com/microsoft/playwright) (`playwright-core`) | End-to-end tests | Apache-2.0 |
 
-## Colours
+## Design
 
-The default colour theme uses the colour values of Visual Studio Code's "Dark+" theme
-(VS Code source is MIT-licensed, © Microsoft Corporation).
-
-## Trademarks
-
-Visual Studio Code and VS Code are trademarks of Microsoft Corporation. Longhand is an
-independent project. It is not affiliated with, sponsored by, or endorsed by Microsoft.
+Longhand's look (layout, colours, theme, icon) is its own: see [design/](design/DESIGN.md). The
+names of the projects above are used only to credit them; they belong to their owners.

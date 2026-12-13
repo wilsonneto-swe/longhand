@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="longhand app icon: a cursive letter l on handwriting lines, ending in a text cursor">
+    <defs>
+      <linearGradient id="lh-tile-night" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#2B2E3A"></stop>
+        <stop offset="1" stop-color="#0D0E13"></stop>
+      </linearGradient>
+      <radialGradient id="lh-light-night" cx="512" cy="250" r="620" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#9FB8FF" stop-opacity="0.16"></stop>
+        <stop offset="1" stop-color="#9FB8FF" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="lh-gloss-night" x1="0" y1="100" x2="0" y2="520" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.06"></stop>
+        <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"></stop>
+      </linearGradient>
+      <linearGradient id="lh-ink-night" x1="0" y1="239" x2="0" y2="714" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#C9D7FF"></stop>
+        <stop offset="0.55" stop-color="#7DA6FF"></stop>
+        <stop offset="1" stop-color="#4A6FE6"></stop>
+      </linearGradient>
+      <clipPath id="lh-clip-night">
+        <rect x="100" y="100" width="824" height="824" rx="186"></rect>
+      </clipPath>
+      <filter id="lh-shadow-night" x="-20%" y="-20%" width="140%" height="145%">
+        <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.42"></feDropShadow>
+      </filter>
+      <filter id="lh-glow-night" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="22"></feGaussianBlur>
+      </filter>
+    </defs>
+
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#lh-tile-night)" filter="url(#lh-shadow-night)"></rect>
+
+    <g clip-path="url(#lh-clip-night)">
+      <rect x="100" y="100" width="824" height="824" fill="url(#lh-light-night)"></rect>
+      <path d="M100 296H924" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="5"></path>
+      <path d="M100 511H924" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="5" stroke-dasharray="22 18"></path>
+      <path d="M100 726H924" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="5"></path>
+      <path d="M206 100V924" stroke="#FF8A75" stroke-opacity="0" stroke-width="5"></path>
+      <rect x="100" y="100" width="824" height="420" fill="url(#lh-gloss-night)"></rect>
+    </g>
+
+    <g transform="translate(22 36)">
+      <path d="M262 652C340 640 470 560 545 450C600 368 620 300 596 262C574 228 520 236 498 292C474 352 466 470 472 560C478 640 500 690 556 690C604 690 636 660 664 628" fill="none" stroke="#7DA6FF" stroke-opacity="0.6" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" filter="url(#lh-glow-night)"></path>
+      <path d="M262 652C340 640 470 560 545 450C600 368 620 300 596 262C574 228 520 236 498 292C474 352 466 470 472 560C478 640 500 690 556 690C604 690 636 660 664 628" fill="none" stroke="url(#lh-ink-night)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"></path>
+      <rect x="704" y="468" width="38" height="246" rx="12" fill="#FF8A75" fill-opacity="0.55" filter="url(#lh-glow-night)"></rect>
+      <rect x="704" y="468" width="38" height="246" rx="12" fill="#FF8A75"></rect>
+    </g>
+
+    <rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="3"></rect>
+  </svg>

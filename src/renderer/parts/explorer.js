@@ -22,7 +22,7 @@ class TreeNode {
 
 export class Explorer {
   constructor({ openFile, onDidDelete, onDidRename, openTerminalAt, openFolder }) {
-    this.git = { files: new Map(), folders: new Set() };
+    this.git = { files: new Map(), folders: new Set(), ignored: new Set() };
     this.openFile = openFile;
     this.onDidDelete = onDidDelete;
     this.onDidRename = onDidRename;
@@ -250,6 +250,7 @@ export class Explorer {
     label.className = 'tree-label';
     label.textContent = node.name;
     row.append(label);
+    if (this.isIgnored(node.path)) row.classList.add('git-ignored');
 
     // Git: the status letter of a changed file, a dot on folders holding changes.
     const status = node.isDirectory ? (this.git.folders.has(node.path) ? '•' : null) : this.git.files.get(node.path) || null;
@@ -264,10 +265,22 @@ export class Explorer {
     return row;
   }
 
-  /** Git status for the tree: { files: Map(path → letter), folders: Set(path) }. */
+  /** Git status for the tree: { files: Map(path → letter), folders: Set(path), ignored: Set(path) }. */
   setGitStatus(git) {
-    this.git = git || { files: new Map(), folders: new Set() };
+    this.git = git || { files: new Map(), folders: new Set(), ignored: new Set() };
     this.render();
+  }
+
+  /** Whether git ignores `path`: it, or a folder holding it, is ignored. */
+  isIgnored(path) {
+    const ignored = this.git.ignored;
+    if (!ignored?.size) return false;
+    for (let p = path; ; ) {
+      if (ignored.has(p)) return true;
+      const parent = dirname(p);
+      if (parent === p) return false;
+      p = parent;
+    }
   }
 
   renderIcon(name) {

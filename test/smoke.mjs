@@ -57,7 +57,7 @@ const tokenColor = (text) =>
     const span = [...document.querySelectorAll('.cm-content span')].find((s) => s.textContent === t);
     return span ? getComputedStyle(span).color : null;
   }, text);
-const terminalText = () => page.evaluate(() => document.querySelector('.terminal-instance:not(.hidden) .xterm-rows')?.textContent || '');
+const terminalText = () => page.evaluate(() => document.querySelector('.terminal-instance:not(.hidden)')?.screenText?.() || '');
 async function waitFor(fn, message, timeout = 10000) {
   const start = Date.now();
   while (Date.now() - start < timeout) {
@@ -175,6 +175,18 @@ await step('toggles the terminal with Ctrl+` and runs a command', async () => {
   await waitFor(async () => (await terminalText()).trim().length > 0, 'shell prompt');
   await page.keyboard.type('echo longhand-$((40+2))\r');
   await waitFor(async () => (await terminalText()).includes('longhand-42'), 'command output in terminal');
+  // A terminal's usual spacing (rows touch, for full-screen programs), drawn with WebGL when there is a GPU.
+  const screen = await page.evaluate(() => {
+    const el = document.querySelector('.terminal-instance:not(.hidden)');
+    const rows = el.screenText().split('\n').length;
+    return {
+      row: el.querySelector('.xterm-screen').getBoundingClientRect().height / rows,
+      canvas: !!el.querySelector('.xterm-screen canvas') && !el.querySelector('.xterm-rows'),
+      webgl: !!document.createElement('canvas').getContext('webgl2'),
+    };
+  });
+  assert.ok(screen.row > 13 && screen.row < 13 * 1.45, `row height ${screen.row}px for a 13px font`);
+  if (screen.webgl) assert.ok(screen.canvas, 'drawn with WebGL');
   assert.ok(await page.evaluate(() => document.querySelector('#terminal-container').contains(document.activeElement)), 'terminal focused');
   await page.screenshot({ path: path.join(resultsDir, 'terminal.png') });
 });

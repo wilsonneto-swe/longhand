@@ -640,8 +640,14 @@ body.sash-dragging-y * {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tree-row.ignored .tree-label {
-  opacity: 0.55;
+/* What git ignores (dependencies, build output, local files) is quieter than the tracked tree. */
+.tree-row.git-ignored .tree-label {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.tree-row.git-ignored .file-icon,
+.tree-row.git-ignored .folder-icon {
+  opacity: 0.45;
 }
 .tree-git {
   flex: none;

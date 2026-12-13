@@ -4,6 +4,8 @@
 // which then stays open after the program ends until a key is pressed.
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { Unicode11Addon } from '@xterm/addon-unicode11';
+import { WebglAddon } from '@xterm/addon-webgl';
 
 const api = window.longhand;
 let nextKey = 1;
@@ -34,6 +36,36 @@ const THEME = {
   brightWhite: '#FFFFFF',
 };
 const FONT = "'JetBrains Mono', ui-monospace, monospace";
+const FONT_SIZE = 13;
+
+/**
+ * Draw with WebGL, as terminals usually do: block and box-drawing characters are drawn to fill
+ * their cells, so the art and frames of full-screen programs join up. Without WebGL, or when the
+ * GPU drops the context, the terminal goes on drawing with the DOM.
+ */
+function useWebgl(term) {
+  try {
+    const webgl = new WebglAddon();
+    webgl.onContextLoss(() => webgl.dispose());
+    term.loadAddon(webgl);
+  } catch {
+    // the DOM renderer stays
+  }
+}
+
+/** The rows on screen as text, wrapped rows joined (WebGL draws them on a canvas, not in the DOM). */
+function screenText(term) {
+  const b = term.buffer.active;
+  const rows = [];
+  for (let y = b.viewportY; y < b.viewportY + term.rows; y++) {
+    const line = b.getLine(y);
+    if (!line) continue;
+    const text = line.translateToString(true);
+    if (line.isWrapped && rows.length) rows[rows.length - 1] += text;
+    else rows.push(text);
+  }
+  return rows.join('\n');
+}
 
 export class TerminalPanel {
   constructor({ layout, getCwd, onFocusLeave, platform }) {
@@ -115,22 +147,30 @@ export class TerminalPanel {
     el.className = 'terminal-instance';
     this.containerEl.append(el);
 
-    // Measure with the real font: load it before the terminal sizes its cells.
-    await document.fonts.load(`12.5px ${FONT}`).catch(() => {});
+    // Load the font's faces before the terminal measures its cells: the WebGL renderer keeps each
+    // glyph it has drawn, so a face that arrived later would never be used.
+    await Promise.all(['', 'bold ', 'italic '].map((style) => document.fonts.load(`${style}${FONT_SIZE}px ${FONT}`).catch(() => {})));
     const term = new Terminal({
       fontFamily: FONT,
-      fontSize: 12.5,
-      lineHeight: 1.6,
+      fontSize: FONT_SIZE,
+      lineHeight: 1, // a terminal's usual spacing: rows touch, as full-screen programs expect
       theme: THEME,
       cursorBlink: true,
       scrollback: 5000,
       minimumContrastRatio: 4.5,
       drawBoldTextInBrightColors: true,
       macOptionIsMeta: false,
+      rescaleOverlappingGlyphs: true, // symbols wider than the font's cells are fitted into them
+      allowProposedApi: true, // term.unicode
     });
+    // Character widths as current programs count them: emoji and CJK take two cells.
+    term.loadAddon(new Unicode11Addon());
+    term.unicode.activeVersion = '11';
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(el);
+    useWebgl(term);
+    el.screenText = () => screenText(term); // for tests and tools that read the screen
 
     const inst = { key: nextKey++, id: null, term, fit, el, title: name || 'terminal', keepOpen, isDebug };
     this.instances.push(inst);

@@ -38,6 +38,24 @@ bottom panel. It aims to be small, fast and readable, and to stay out of your wa
 
 ## Install and run
 
+### Download for macOS
+
+Download the disk image for your Mac from the
+[latest release](https://github.com/wilsonneto-swe/longhand/releases/latest):
+`Longhand-<version>-arm64.dmg` for Apple silicon (M1 and later), `Longhand-<version>-x64.dmg` for
+Intel. Open it and drag **Longhand** into **Applications**.
+
+Longhand is not notarized by Apple yet, so macOS blocks it the first time ("Apple could not
+verify…"). Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway** next
+to the message about Longhand, and confirm. From then on it opens normally. Or, in a terminal:
+`xattr -dr com.apple.quarantine /Applications/Longhand.app`.
+
+The language servers for TypeScript/JavaScript, Python, YAML and Dockerfile come with the app; the
+C# server and the debuggers are downloaded the first time they are needed. git, Docker (optional)
+and the runtimes you use (Python 3, the .NET SDK, Node.js) come from your system.
+
+### From source
+
 Requirements: [Node.js](https://nodejs.org) 22.13+ (23.6+ to run TypeScript files directly), git,
 and the runtimes you want to use (Python 3, the .NET SDK for C#, Node.js). Docker is optional: it
 runs the databases of a `docker-compose` file.
@@ -55,9 +73,10 @@ binaries for macOS and Windows; on Linux it compiles during `npm install` (Pytho
 toolchain, e.g. `build-essential`).
 
 **As an app.** `npm run dist` builds a standalone app in `dist/`: `Longhand.app` on macOS (drag it
-into Applications), an installer (`.exe`) on Windows, an `.AppImage` on Linux. Open a folder with
+into Applications), an installer (`.exe`) on Windows, an `.AppImage` on Linux. `npm run dist:mac`
+builds the two disk images of a release (Apple silicon and Intel). Open a folder with
 `open -a Longhand ~/code/my-project` on macOS, or by passing it as an argument elsewhere. The macOS
-build is ad-hoc signed: on another Mac, right-click it and choose **Open** the first time.
+build is ad-hoc signed, not notarized: on another Mac, allow it once as described above.
 
 ## A tour
 
@@ -72,7 +91,8 @@ the repository and branch (with what is ahead or behind its upstream), the workt
 the cursor, indentation, encoding, line endings, language, and the language server's state.
 
 The explorer marks changed files with their git letter (**M** modified, **A** added, **U** new,
-**D** deleted) and folders that hold changes with a dot. Below the tree, the **Outline** lists the
+**D** deleted) and folders that hold changes with a dot; what git ignores (`node_modules`, build
+output, logs) is dimmed. Below the tree, the **Outline** lists the
 symbols of the file in front; the breadcrumb under the tabs shows where the cursor is.
 
 ### Search (`⌘K`)
@@ -435,6 +455,12 @@ The app icon's source is `build/icon.svg` (from `design/icon/`); after changing 
 
 ## License
 
-[MIT](LICENSE) © 2026 Wilson Neto. Longhand bundles open-source components, including the
-Codicons icon font (CC BY 4.0) and the Inter and JetBrains Mono fonts (SIL Open Font License); see
+© 2026 Wilson Neto. Longhand is free to use, change and share for any **noncommercial** purpose:
+personal projects, study, research, hobby and open-source work done without a commercial aim, and
+use by charities, schools and public institutions. **Commercial use is not allowed.** The terms are
+the [PolyForm Noncommercial License 1.0.0](LICENSE). Because it rules out commercial use, Longhand
+is source-available rather than open source in the strict (OSI) sense.
+
+Longhand bundles open-source components under their own licenses, including the Codicons icon font
+(CC BY 4.0) and the Inter and JetBrains Mono fonts (SIL Open Font License); see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

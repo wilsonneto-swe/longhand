@@ -43,7 +43,9 @@ const port = server.address().port;
 // --- Redis, when Docker is there -----------------------------------------------------------------
 const fixtures = path.join(appDir, 'test', 'fixtures', 'db');
 let redisUp = false;
+let startedRedis = false; // stopped again at the end only if this script started it
 if (want('redis') && process.env.LONGHAND_TEST_DOCKER !== '0' && has('docker', ['info'])) {
+  startedRedis = !spawnSync('docker', ['compose', 'ps', '-q', 'redis'], { cwd: fixtures, encoding: 'utf8' }).stdout?.trim();
   redisUp = spawnSync('docker', ['compose', 'up', '-d', '--wait', 'redis'], { cwd: fixtures }).status === 0;
 }
 
@@ -154,6 +156,9 @@ if (redisUp) {
     ('Foundation', 'Isaac Asimov', 1951, null);`);
   db.close();
 }
+// Build output git ignores: dimmed in the explorer.
+write('.gitignore', 'dist/\n*.log\n.env\n');
+write('dist/shelf.js', '// built from src/shelf.ts\n');
 const sh = (command, cwd = root) => execSync(command, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 sh('git init -q -b main && git add -A && git -c user.name=Longhand -c user.email=demo@example.com commit -q -m "A shelf of books"');
 // Some work in progress: edits, a staged change, a new file, and a worktree for a feature.
@@ -325,6 +330,7 @@ try {
 
 await lh.close();
 server.close();
+if (redisUp && startedRedis) spawnSync('docker', ['compose', 'rm', '--stop', '--force', '--volumes', 'redis'], { cwd: fixtures, stdio: 'ignore' });
 fs.rmSync(base, { recursive: true, force: true });
 fs.rmSync(lh.userData, { recursive: true, force: true });
 fs.rmSync(lh.claudeDir, { recursive: true, force: true });

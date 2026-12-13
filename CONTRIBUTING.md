@@ -40,3 +40,8 @@ project; pass scene names (`editor`, `search`, `scm`, `debug`, `http`, `database
 Open an issue with what you did, what you expected and what happened. Screenshots and the
 **Language Servers** log (click the server in the status bar) help. Please don't include
 passwords or connection strings.
+
+## License of contributions
+
+Longhand is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). By sending a
+contribution you agree that it is licensed under the same terms.

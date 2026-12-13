@@ -83,12 +83,16 @@ export class GitService {
     return toGitPath(relative(this.root, path));
   }
 
-  /** Letters for the explorer: { files: Map(abs path → letter), folders: Set(abs folder) }. */
+  /**
+   * For the explorer: { files: Map(abs path → letter), folders: Set(abs folders holding changes),
+   * ignored: Set(abs paths git ignores; what is inside an ignored folder is ignored too) }.
+   */
   explorerStatus() {
     const files = new Map();
     const folders = new Set();
     const s = this.state;
-    if (!s) return { files, folders };
+    const ignored = new Set((s?.ignored || []).map((rel) => this.abs(rel.replace(/\/$/, ''))));
+    if (!s) return { files, folders, ignored };
     const mark = (rel, letter) => {
       const abs = this.abs(rel);
       if (!files.has(abs) || letter === '!') files.set(abs, letter);
@@ -102,7 +106,7 @@ export class GitService {
     for (const f of s.unstaged) mark(f.path, f.status);
     for (const f of s.untracked) mark(f.path, 'U');
     for (const f of s.conflicts) mark(f.path, '!');
-    return { files, folders };
+    return { files, folders, ignored };
   }
 
   async after(promise) {

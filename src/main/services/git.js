@@ -175,7 +175,8 @@ function checkPaths(cwd, paths) {
 
 /**
  * The repository of `dir` and its state: { root, name, branch, detached, sha, upstream, ahead,
- * behind, worktree: { linked, path, mainPath }, staged, unstaged, untracked, conflicts }.
+ * behind, worktree: { linked, path, mainPath }, staged, unstaged, untracked, conflicts, ignored }.
+ * `ignored` holds the paths git ignores, a wholly ignored folder as one entry ending in "/".
  * A linked worktree is detected as its git dir differing from the common dir. null outside a
  * repository.
  */
@@ -187,7 +188,8 @@ async function status(dir) {
   const commonDir = nodePath.resolve(dirs[1] || dirs[0]);
   const linked = gitDir !== commonDir;
   const mainPath = nodePath.basename(commonDir) === '.git' ? nodePath.dirname(commonDir) : commonDir;
-  const out = await run(top, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all']);
+  // --ignored=matching: an ignored folder (node_modules/, out/) comes as one line, not its files.
+  const out = await run(top, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--ignored=matching']);
   const tokens = out.split('\0');
   const state = {
     root: top,
@@ -203,6 +205,7 @@ async function status(dir) {
     unstaged: [],
     untracked: [],
     conflicts: [],
+    ignored: [],
     truncated: false,
   };
   const add = (list, entry) => {
@@ -228,7 +231,9 @@ async function status(dir) {
     }
     const kind = line[0];
     if (kind === '?') add(state.untracked, { path: line.slice(2), status: 'U' });
-    else if (kind === '1' || kind === '2') {
+    else if (kind === '!') {
+      if (state.ignored.length < MAX_STATUS_FILES) state.ignored.push(line.slice(2));
+    } else if (kind === '1' || kind === '2') {
       const parts = line.split(' ');
       const xy = parts[1];
       const path = parts.slice(kind === '1' ? 8 : 9).join(' ');

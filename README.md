@@ -291,8 +291,9 @@ event, a queue, a topic, a stream, a user, a phone, a browser, a model, a neural
 agent and an agent loop) are in the toolbar, each with a key of its own; arrows attach to them. A
 drawing is a plain file that excalidraw.com opens, written only after a real edit (2 seconds after
 it, at once with `⌘S`, and when its tab closes), so opening, scrolling and zooming never change it.
-Each drawing opens where you left it. Fonts are bundled and nothing goes online. **File → New
-Drawing** makes one in the folder.
+Each drawing opens where you left it. Fonts are bundled and nothing goes online. To start one,
+right-click a folder in the explorer and choose **New Drawing…** (it asks for the name), or use
+**File → New Drawing**.
 
 ### Agents
 

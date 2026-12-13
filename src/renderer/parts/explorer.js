@@ -2,6 +2,7 @@
 import { iconForFile } from '../editor/languages.js';
 import { basename, dirname, join, isEqualOrParent } from '../platform/path.js';
 import { isMac } from '../platform/commands.js';
+import { EMPTY_SCENE } from '../excalidraw/scene.ts';
 
 const api = window.longhand;
 const INDENT = 16; // px per level
@@ -217,7 +218,8 @@ export class Explorer {
       if (input.selection) field.setSelectionRange(...input.selection);
       else {
         const dot = field.value.lastIndexOf('.');
-        field.setSelectionRange(0, input.kind === 'rename' && dot > 0 && !input.node.isDirectory ? dot : field.value.length);
+        const nameOnly = (input.kind === 'rename' && !input.node.isDirectory) || input.kind === 'drawing';
+        field.setSelectionRange(0, nameOnly && dot > 0 ? dot : field.value.length);
       }
     }
   }
@@ -303,7 +305,7 @@ export class Explorer {
     const isFolder = input.kind === 'folder' || node?.isDirectory;
     if (isFolder) twistie.classList.add('codicon', 'codicon-chevron-right');
     row.append(twistie);
-    if (!isFolder) row.append(this.renderIcon(node ? node.name : ''));
+    if (!isFolder) row.append(this.renderIcon(node ? node.name : input.kind === 'drawing' ? input.value : ''));
 
     const field = document.createElement('input');
     field.className = 'tree-input';
@@ -340,7 +342,7 @@ export class Explorer {
     this.explorerEl.classList.remove('collapsed');
     const parent = this.targetFolder();
     if (parent !== this.root) await this.setExpanded(parent, true);
-    this.input = { kind, parent };
+    this.input = { kind, parent, ...(kind === 'drawing' ? { value: 'Untitled.excalidraw' } : {}) };
     this.render();
   }
 
@@ -360,9 +362,14 @@ export class Explorer {
       this.treeEl.focus();
       return;
     }
-    const target = join(input.parent.path, name);
+    // A new drawing is a .excalidraw file (the extension is added when it's left out), with an empty scene.
+    const target = join(input.parent.path, input.kind === 'drawing' && !/\.excalidraw$/i.test(name) ? `${name}.excalidraw` : name);
     try {
       if (input.kind === 'file') await api.fs.createFile(target);
+      else if (input.kind === 'drawing') {
+        await api.fs.createFile(target);
+        await api.fs.writeFile(target, `${EMPTY_SCENE}\n`);
+      }
       else if (input.kind === 'folder') await api.fs.createFolder(target);
       else {
         await api.fs.rename(input.node.path, target);
@@ -377,7 +384,7 @@ export class Explorer {
     const created = this.nodes.get(target);
     if (created) this.selected = created;
     this.render();
-    if (input.kind === 'file') this.openFile(target, { focus: true });
+    if (input.kind === 'file' || input.kind === 'drawing') this.openFile(target, { focus: true });
     else this.treeEl.focus();
   }
 
@@ -412,6 +419,8 @@ export class Explorer {
         return this.startCreate('file');
       case 'newFolder':
         return this.startCreate('folder');
+      case 'newDrawing':
+        return this.startCreate('drawing');
       case 'refresh':
         return this.refresh();
       case 'collapseAll':
@@ -529,7 +538,7 @@ export class Explorer {
     if (node) this.select(node);
     const revealLabel = isMac ? 'Reveal in Finder' : 'Reveal in File Explorer';
     const items = [];
-    if (!node || node.isDirectory) items.push({ id: 'newFile', label: 'New File...' }, { id: 'newFolder', label: 'New Folder...' }, { type: 'separator' });
+    if (!node || node.isDirectory) items.push({ id: 'newFile', label: 'New File...' }, { id: 'newFolder', label: 'New Folder...' }, { id: 'newDrawing', label: 'New Drawing...' }, { type: 'separator' });
     items.push({ id: 'reveal', label: revealLabel }, { id: 'terminal', label: 'Open in Integrated Terminal' }, { type: 'separator' }, { id: 'copyPath', label: 'Copy Path' });
     if (node) items.push({ type: 'separator' }, { id: 'rename', label: 'Rename...' }, { id: 'delete', label: 'Delete' });
     if (!node) this.select(null);

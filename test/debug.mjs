@@ -236,8 +236,11 @@ await step('attaches to a Node.js program started in the terminal (process picke
   await page.click('#debug-view .debug-header .codicon-plug');
   await page.waitForSelector('.quick-input-item');
   await page.keyboard.type(String(pid));
-  await waitFor(async () => (await page.$$('.quick-input-item')).length === 1, 'process filtered by pid');
-  await page.keyboard.press('Enter');
+  // The digits typed filter the list; another process whose id or command holds them too may stay in it, so pick
+  // the program's own row (its description starts with its process id).
+  const row = `.quick-input-item:has(.quick-input-description:text-matches("^${pid}( |$)"))`;
+  await waitFor(() => page.$(row), 'the program, by its process id');
+  await page.click(row);
   const s = await stopped(60);
   assert.equal(s.callStack[0].path, file('loop.js'));
   await call('debug_breakpoints', { action: 'clear' });

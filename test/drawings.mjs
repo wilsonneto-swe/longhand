@@ -37,7 +37,7 @@ const scene = (elements) => `${JSON.stringify({ type: 'excalidraw', version: 2, 
 const PLAN = scene([element('box-1', 100, 100)]);
 
 const lh = await launch({ git: true, files: { 'plan.excalidraw': PLAN, 'broken.excalidraw': '{"type":"excalidraw","elements":"nope"}\n' } });
-const { page, step, waitFor, file, openFromExplorer, workspace } = lh;
+const { app, page, step, waitFor, file, openFromExplorer, workspace } = lh;
 const read = (name) => fs.readFileSync(file(name), 'utf8');
 const elementsOf = (name) => JSON.parse(read(name)).elements.filter((e) => !e.isDeleted);
 const tabDirty = () => page.evaluate(() => document.querySelector('.tab.active')?.classList.contains('dirty'));
@@ -116,6 +116,30 @@ await step('New Drawing creates a .excalidraw file in the folder and opens it', 
   assert.deepEqual(JSON.parse(read(name)).elements, []);
   assert.ok(fs.existsSync(`${workspace}/${name}`));
   await waitFor(() => page.$('.excaliboard-view .excalidraw__canvas.interactive'), 'its editor', 30000);
+});
+
+await step("the explorer's menu: New Drawing… asks for the name and opens the drawing", async () => {
+  // The menu is native: its answer comes from here, and the items it was given are kept to check.
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('menu:context');
+    ipcMain.handle('menu:context', (_e, items) => {
+      globalThis.contextItems = items.map((i) => i.label).filter(Boolean);
+      return 'newDrawing';
+    });
+  });
+  await page.click(`#explorer-tree .tree-row[data-path="${file('src')}"]`, { button: 'right' });
+  await waitFor(() => page.$('#explorer-tree .tree-input'), 'the name box');
+  assert.ok((await app.evaluate(() => globalThis.contextItems)).includes('New Drawing...'));
+  assert.equal(await page.inputValue('#explorer-tree .tree-input'), 'Untitled.excalidraw');
+  assert.equal(await page.evaluate(() => window.getSelection().toString() || document.activeElement.value.slice(document.activeElement.selectionStart, document.activeElement.selectionEnd)), 'Untitled', 'the name is selected, not its extension');
+  await page.keyboard.press(`${mod}+a`);
+  await page.keyboard.type('flows'); // the extension is added
+  await page.keyboard.press('Enter');
+  await waitFor(async () => (await page.textContent('.tab.active .tab-label')) === 'flows.excalidraw', 'the drawing opened');
+  await waitFor(() => page.$('.excaliboard-view .excalidraw__canvas.interactive'), 'its editor', 30000);
+  const scene = JSON.parse(read('src/flows.excalidraw'));
+  assert.equal(scene.type, 'excalidraw');
+  assert.deepEqual(scene.elements, []);
 });
 
 await step("a file the editor can't read safely opens read-only and is never written", async () => {

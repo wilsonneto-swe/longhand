@@ -42,6 +42,7 @@ function buildMenu({ agentConnections = () => true, setAgentConnections = () => 
       label: 'File',
       submenu: [
         command('New File', 'file.new', 'CmdOrCtrl+N'),
+        command('New Drawing', 'drawing.new'),
         { type: 'separator' },
         command('Open Folder...', 'workbench.openFolder', 'CmdOrCtrl+O'),
         command('Close Folder', 'workbench.closeFolder'),
@@ -178,6 +179,7 @@ function buildMenu({ agentConnections = () => true, setAgentConnections = () => 
           checked: agentConnections(),
           click: (item) => setAgentConnections(item.checked),
         },
+        command('Connect Claude Code or Claude Desktop…', 'agent.setup'),
         command('Copy MCP Setup Command', 'agent.copySetup'),
       ],
     },

@@ -1,0 +1,124 @@
+/* The drawing editor (Excaliboard's stylesheet for Longhand): the editor fills the tab, its interface takes the design's
+   accent and surfaces, and the read-only panel is readable text. The rules are scoped to the drawing view, except the
+   ones for Excalidraw's dialogs, which Excalidraw attaches to the document's body. (Excalidraw's own stylesheet comes
+   after these rules in excalidraw.css.) */
+.excaliboard-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.excaliboard-editor {
+  position: absolute;
+  inset: 0;
+}
+.excaliboard-error {
+  padding: 40px 32px;
+  max-width: 40em;
+  margin: 0 auto;
+  color: var(--text-2);
+  font: 13px/1.6 var(--font-ui);
+  user-select: text;
+}
+.excaliboard-error h3 {
+  margin: 0 0 8px;
+  color: var(--pencil);
+  font-size: 15px;
+  font-weight: 600;
+}
+.excaliboard-loading {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font: 13px var(--font-ui);
+}
+
+/* The design's accent for Excalidraw's interface (the selected tool, primary buttons, focus rings) and its panels in
+   the design's surfaces. The drawing's own colours are in the file and never change. */
+.excaliboard-view .excalidraw,
+.excaliboard-view .excalidraw.theme--dark {
+  --color-primary: #7da6ff;
+  --color-primary-darker: #a9c3ff;
+  --color-primary-darkest: #a9c3ff;
+  --color-primary-hover: #a9c3ff;
+  --color-primary-light: rgba(125, 166, 255, 0.2);
+  --color-primary-light-darker: rgba(125, 166, 255, 0.3);
+  --color-surface-primary-container: rgba(125, 166, 255, 0.24);
+  --color-on-primary-container: #a9c3ff;
+  --ui-font: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+}
+.excaliboard-view .excalidraw.theme--dark {
+  --island-bg-color: #1a1c23;
+  --default-bg-color: #14151b;
+  --input-bg-color: #0f1015;
+  --popup-bg-color: #1a1c23;
+  --sidebar-bg-color: #14151b;
+  --color-surface-low: #1a1c23;
+  --color-surface-mid: #1d1f28;
+  --color-surface-high: #23252f;
+  --default-border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* "Web Embed" and "Mermaid to Excalidraw" in "More tools" do nothing here (remote embeds are refused, Mermaid isn't
+   bundled in the editor); in Excalidraw 0.18.1 both items carry this test id. The "Generate" heading goes too. */
+.excaliboard-view .App-toolbar__extra-tools-dropdown .dropdown-menu-item[data-testid='toolbar-embeddable'],
+.excaliboard-view .App-toolbar__extra-tools-dropdown div[style*='font-weight: 600'] {
+  display: none;
+}
+
+/* FIGURES (figure-tools.tsx): the menu of the figures without a button, under its button. */
+.excaliboard-view .excaliboard-more-figures {
+  position: relative;
+  display: flex;
+}
+.excaliboard-view .excaliboard-more-figures__menu {
+  left: 0;
+  min-width: 9rem;
+  margin-top: 0.375rem;
+  z-index: 1;
+}
+.excaliboard-view .excaliboard-more-figures__menu .dropdown-menu-item__shortcut {
+  white-space: nowrap;
+}
+/* TOOLBAR, MODES: the toolbar ends with the menu of the figures without a button, Excalidraw's "More tools" and the
+   modes' menu, whose menus open under them on their right edge. */
+.excaliboard-view .excalidraw .App-toolbar .Stack_horizontal > .excaliboard-more-figures--end {
+  order: 1;
+}
+.excaliboard-view .excalidraw .App-toolbar .Stack_horizontal > .App-toolbar__extra-tools-trigger {
+  order: 2;
+}
+.excaliboard-view .excalidraw .App-toolbar .Stack_horizontal > .excaliboard-mode {
+  order: 3;
+}
+.excaliboard-view .excaliboard-more-figures--end > .excaliboard-more-figures__menu,
+.excaliboard-view .excaliboard-mode > .excaliboard-more-figures__menu {
+  left: auto;
+  right: 0;
+}
+.excaliboard-view .excaliboard-more-figures__separator {
+  height: 1px;
+  margin: 0.5rem 0;
+  background-color: var(--default-border-color);
+}
+
+/* NO-NETWORK: "Publish" in the library's menu would upload items to Excalidraw's library service (the build also makes
+   that upload fail). In 0.18.1 that item carries this test id. */
+.excaliboard-view .excalidraw .dropdown-menu-item[data-testid='lib-dropdown--remove'] {
+  display: none;
+}
+
+/* NO-NETWORK: each library item's preview is an image (scripts/excalidraw-esbuild.mjs), sized as the inline SVG it
+   replaces. */
+.excalidraw .library-unit__dragger > img {
+  filter: var(--theme-filter);
+  flex-grow: 1;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}

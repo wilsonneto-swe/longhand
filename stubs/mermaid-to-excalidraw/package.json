@@ -1,0 +1,8 @@
+{
+  "name": "@excalidraw/mermaid-to-excalidraw",
+  "version": "0.0.0-longhand-stub",
+  "private": true,
+  "description": "Stand-in that leaves a second Mermaid out of the drawing editor (see the overrides in the root package.json).",
+  "type": "module",
+  "exports": "./index.js"
+}

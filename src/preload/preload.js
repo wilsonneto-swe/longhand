@@ -13,12 +13,14 @@ contextBridge.exposeInMainWorld('longhand', {
     info: () => ipcRenderer.invoke('app:info'),
     onOpenPaths: (cb) => listen('app:openPaths', cb),
     copyText: (text) => ipcRenderer.send('app:copyText', text),
+    openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   },
   fs: {
     readDir: (dir) => ipcRenderer.invoke('fs:readDir', dir),
     readFile: (file) => ipcRenderer.invoke('fs:readFile', file),
     writeFile: (file, content) => ipcRenderer.invoke('fs:writeFile', file, content),
     exists: (p) => ipcRenderer.invoke('fs:exists', p),
+    readImage: (p) => ipcRenderer.invoke('fs:readImage', p),
     stat: (p) => ipcRenderer.invoke('fs:stat', p),
     realpath: (p) => ipcRenderer.invoke('fs:realpath', p),
     createFile: (file) => ipcRenderer.invoke('fs:createFile', file),
@@ -56,6 +58,11 @@ contextBridge.exposeInMainWorld('longhand', {
     onChanged: (cb) => listen('git:changed', cb),
   },
   // Requests from coding agents (CLI / MCP server), relayed by the main process.
+  // Connecting Claude Code or Claude Desktop (the Connect an Agent view).
+  agentSetup: {
+    info: () => ipcRenderer.invoke('agentSetup:info'),
+    addToClaudeDesktop: () => ipcRenderer.invoke('agentSetup:addToClaudeDesktop'),
+  },
   automation: {
     onRequest: (cb) => listen('automation:request', cb),
     onCancel: (cb) => listen('automation:cancel', cb),

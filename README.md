@@ -33,8 +33,10 @@ bottom panel. It aims to be small, fast and readable, and to stay out of your wa
 | **Run and debug** | Run the current file or a configuration. Debug .NET, Python and Node.js/TypeScript, several programs at once (a client and the API it calls), or attach to a program started in the terminal. |
 | **HTTP requests** | `.http` / `.rest` files sent with httpyac: send one or all, the response next to the file, the run's results and errors below, cURL in one click, environments. |
 | **Databases** | PostgreSQL, SQL Server, SQLite and **Redis**. The connections of your `docker-compose` file and SQLite files show up by themselves. Query tabs with the results below, a magnifier for rows and JSON (as a foldable tree), editing data, schemas. |
-| **Terminal** | Your login shell, several terminals, a Run terminal. |
-| **Agents** | No AI inside. Claude Code connects by itself when it runs in Longhand's terminal (`/ide`), and any MCP client gets the same tools: edit, run, debug, query, send requests, comment on and highlight code, all on screen. |
+| **Markdown and Mermaid** | GitHub's Markdown in a preview next to the editor or on its own: tables, task lists, alerts, footnotes, math, emoji, front matter, code highlighted like the editor. Mermaid diagrams in code blocks and `.mmd` files, with their errors shown as you type and a viewer that zooms. A Markdown file opens in the preview, and the view you choose is remembered. |
+| **Drawings** | `.excalidraw` files open in [Excalidraw](https://excalidraw.com), with the system-design figures of [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian) (database, queue, topic, stream, user, phone, browser, LLM, agent...). Plain files that excalidraw.com opens, saved as you draw, never online. |
+| **Terminal** | Your login shell, several terminals, a Run terminal, drawn as terminals usually are, so full-screen programs look right. |
+| **Agents** | No AI inside. Claude Code connects by itself when it runs in Longhand's terminal (`/ide`); **Agent → Connect Claude Code or Claude Desktop…** adds Longhand to Claude Code in every project or to Claude Desktop in one click. Agents get the same tools you have: edit, run, debug, query, send requests, comment on and highlight code, all on screen. |
 
 ## Install and run
 
@@ -237,6 +239,38 @@ remove its expiry, rename it, delete it. **New Key** creates one of any type.
 `redis-cli` prints them, JSON strings get a magnifier, and `SELECT n` moves the console to another
 database.
 
+### Markdown and Mermaid
+
+![A README with a Mermaid diagram, the source next to its preview](docs/screenshots/markdown.png)
+
+A Markdown file opens in its **preview**, rendered as GitHub renders a README: tables (with their
+alignment), task lists, alerts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`...), footnotes, emoji
+(`:tada:`), heading anchors, math (`$…$`, `$$…$$`, ```math, typeset with KaTeX), front matter,
+pictures from the folder, and code highlighted like the editor. The buttons at the top right show
+the **source**, both **side by side** (they scroll together; a double-click in the preview goes to
+its line) or the **preview** alone; `⇧⌘V` switches between source and preview. The view you choose
+is the one the next Markdown file opens in. The Outline lists the headings.
+
+**Mermaid** diagrams (```mermaid blocks, and `.mmd` / `.mermaid` files, which show as their
+diagram) render in the design's colours as you type. While a diagram has an error, Mermaid's message
+shows over the last version that rendered, so you can keep typing. A diagram opens in a viewer that
+zooms and pans, and copies as SVG. The preview is sanitized: a file's scripts, frames, styles and
+event handlers never run.
+
+### Drawings
+
+![A system-design drawing in the drawing editor](docs/screenshots/drawing.png)
+
+A `.excalidraw` file opens in the drawing editor: [Excalidraw](https://excalidraw.com) with the
+system-design figures of [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian), its
+plugin for Obsidian, whose editor Longhand shares. The figures (a database, a table, a message, an
+event, a queue, a topic, a stream, a user, a phone, a browser, a model, a neural network, an LLM, an
+agent and an agent loop) are in the toolbar, each with a key of its own; arrows attach to them. A
+drawing is a plain file that excalidraw.com opens, written only after a real edit (2 seconds after
+it, at once with `⌘S`, and when its tab closes), so opening, scrolling and zooming never change it.
+Each drawing opens where you left it. Fonts are bundled and nothing goes online. **File → New
+Drawing** makes one in the folder.
+
 ### Agents
 
 ![An agent explaining a change with comments and highlights on the lines](docs/screenshots/agent.png)
@@ -251,13 +285,39 @@ two of an IDE's tools, `getDiagnostics` and `executeCode`; Longhand, having no n
 `executeCode` run its own tools (`{"tool": "db_show", "arguments": {...}}`), and tells the model
 so. Nothing to set up.
 
-**MCP server**, the same tools each by name, for any MCP client:
+**Connect Claude Code or Claude Desktop.** **Agent → Connect Claude Code or Claude Desktop…** (or
+the plug in the status bar) shows the three ways, each with a button:
 
-```sh
-claude mcp add --scope user longhand -- node "/path/to/longhand/bin/longhand.mjs" mcp
-```
+![Connect an Agent: Claude Code in the terminal, in every project, and Claude Desktop](docs/screenshots/connect.png)
 
-(**Agent → Copy MCP Setup Command** gives you this line.) The tools:
+1. **Claude Code in Longhand's terminal**: runs `claude` in a new terminal. Nothing to set up.
+2. **Claude Code in every project** (MCP): types this into a terminal, once:
+
+   ```sh
+   claude mcp add --scope user longhand -e ELECTRON_RUN_AS_NODE=1 -- \
+     "/Applications/Longhand.app/Contents/MacOS/Longhand" \
+     "/Applications/Longhand.app/Contents/Resources/app.asar.unpacked/bin/longhand.mjs" mcp
+   ```
+
+3. **Claude Desktop**: adds this to its `claude_desktop_config.json` (after asking, keeping the
+   rest of the file); quit and reopen Claude Desktop:
+
+   ```json
+   {
+     "mcpServers": {
+       "longhand": {
+         "command": "/Applications/Longhand.app/Contents/MacOS/Longhand",
+         "args": ["/Applications/Longhand.app/Contents/Resources/app.asar.unpacked/bin/longhand.mjs", "mcp"],
+         "env": { "ELECTRON_RUN_AS_NODE": "1" }
+       }
+     }
+   }
+   ```
+
+The paths are those of your copy of Longhand (the guide shows them). Longhand's own binary runs the
+MCP server, so no Node.js is needed, and it starts Longhand when an agent needs it. From a
+checkout, `node bin/longhand.mjs setup` prints the same for it. The tools, each by name, for any MCP
+client:
 
 | | |
 | --- | --- |
@@ -290,8 +350,9 @@ language server:
 | `.env`, `.env.*` | Longhand itself | lines that aren't `KEY=VALUE`, invalid names, duplicate keys, unclosed quotes; completion of names from sibling files such as `.env.example` |
 | `.sql`, `.redis`, `.http` | Longhand itself | highlighting and completion in the connection's dialect, Redis commands, requests |
 
-Highlighting also covers JSON, shell scripts, diffs and Markdown. The status bar shows the active
-file's server (click it for its log).
+Highlighting also covers JSON, shell scripts, diffs, Markdown (with its front matter and the
+languages of its code blocks) and Mermaid. The status bar shows the active file's server (click it
+for its log).
 
 ## Keyboard shortcuts
 
@@ -318,6 +379,7 @@ On Windows and Linux, `⌘` is `Ctrl`, `⌥` is `Alt` and `⇧` is `Shift`.
 | Send request / all / copy as cURL (`.http`) | `⌥⌘R` / `⇧⌥⌘R` / `⌥⌘C` |
 | Next / previous request (`.http`) | `⌥]` / `⌥[` |
 | Send selection to Claude Code / comment on lines | `⌥⌘K` / `⌥⌘/` |
+| Markdown: source or preview / side by side | `⇧⌘V` / `⌥⌘V` |
 
 Shortcuts work wherever the focus is, the terminal included.
 
@@ -353,6 +415,7 @@ Variables: `${workspaceFolder}`, `${workspaceFolderBasename}`, `${file}`, `${rel
 
 ```
 bin/longhand.mjs            MCP server (stdio) and CLI; talks to the app over a local socket
+scripts/                    the screenshots, the drawing editor's build (offline, the figures)
 src/
   shared/                   the tool catalog and socket path, used by the app and bin/
   main/                     Electron main process
@@ -371,6 +434,7 @@ src/
     services/redis.js       Redis (ioredis): keys, values by type, edits, commands
     services/automation.js  the agent socket, relaying agents' requests to the window
     services/ide.js         Claude Code's IDE connection: a WebSocket MCP server and its lock file
+    services/agent-setup.js Connect an Agent: the MCP command, Claude Desktop's settings
   preload/preload.js        the only API the window gets (window.longhand)
   renderer/                 the workbench, bundled with esbuild into out/renderer
     workbench.js            creates the parts, registers commands and keybindings, restores the session
@@ -386,7 +450,12 @@ src/
     http/                   .http highlighting, the request links, the response pane, the panel
     db/                     the Database view, query tabs and results, the grid, the magnifiers,
                             Edit Data, schemas, the connection form, Redis keys and console
+    markdown/               the preview (markdown-it, DOMPurify, KaTeX), Mermaid (its own bundle,
+                            loaded on first use) and its highlighting
+    excalidraw/             the drawing editor: Excaliboard's editor and figures (its own bundle with
+                            Excalidraw and React, loaded on first use), the drawing tabs
     agent/handlers.js       every agent tool, implemented with the same parts you use
+    agent/setup.js          the Connect an Agent view
     annotations/            comments and highlights on lines
     run/config.js           longhand.json
 design/                     the design: DESIGN.md (layout and values), tokens.css, the icon
@@ -417,7 +486,7 @@ node scripts/screenshots.mjs   # the screenshots of this README (after npm run b
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made.
 
-`npm test` runs nine suites, each against a copy of `test/fixtures/sample-project` or a fixture of
+`npm test` runs eleven suites, each against a copy of `test/fixtures/sample-project` or a fixture of
 its own, with the real language servers, debuggers and databases:
 
 - `smoke.mjs`: explorer, highlighting, completion, shortcuts, terminal, running, reloading from
@@ -428,9 +497,14 @@ its own, with the real language servers, debuggers and databases:
 - `git.mjs`: the Source Control view, staging, discarding, committing, branches, worktrees, the
   gutter marks, changes made in the terminal;
 - `search.mjs`: the palette (files, symbols, text, commands), the Outline and the breadcrumb;
+- `markdown.mjs`: the preview and its modes, GitHub's Markdown, links and pictures, Mermaid (errors,
+  the viewer), math, scrolling together, sanitizing;
+- `drawings.mjs`: opening without writing, saving after an edit, `⌘S`, changes on disk, New
+  Drawing, read-only files, the figures;
 - `db.mjs`: SQLite, and PostgreSQL and SQL Server from `test/fixtures/db/docker-compose.yml`;
 - `redis.mjs`: Redis from the same file: every data type, the console, the agent tools;
-- `agents.mjs`: the MCP server and CLI, the tools, and Claude Code's `/ide` protocol.
+- `agents.mjs`: the MCP server and CLI, the tools, Claude Code's `/ide` protocol, and Connect an
+  Agent (Claude Desktop's settings, the entry started as Claude Desktop starts it).
 
 The databases run with Docker when it is available (`LONGHAND_TEST_DOCKER=0` skips them); the
 fixture's passwords are test values for those throwaway containers. Steps that need a missing

@@ -165,8 +165,15 @@ function launchApp() {
     spawn(electron, [repoRoot], { cwd: repoRoot, detached: true, stdio: 'ignore', env }).unref();
     return;
   }
-  if (process.platform === 'darwin' && fs.existsSync('/Applications/Longhand.app')) {
-    spawn('open', ['-a', 'Longhand'], { detached: true, stdio: 'ignore', env }).unref();
+  // Inside an installed app (this file in Longhand.app/Contents/Resources/app.asar.unpacked/bin): open that app.
+  const bundle = /^(.*\.app)[\\/]Contents[\\/]Resources[\\/]app\.asar\.unpacked$/.exec(repoRoot)?.[1];
+  if (process.platform === 'darwin' && (bundle || fs.existsSync('/Applications/Longhand.app'))) {
+    spawn('open', bundle ? [bundle] : ['-a', 'Longhand'], { detached: true, stdio: 'ignore', env }).unref();
+    return;
+  }
+  // Windows and Linux: this is the installed app's own binary, run as Node (ELECTRON_RUN_AS_NODE).
+  if (process.versions.electron && /app\.asar\.unpacked$/.test(repoRoot)) {
+    spawn(process.execPath, [], { detached: true, stdio: 'ignore', env }).unref();
     return;
   }
   throw new Error(`Longhand is not running and cannot be started from ${repoRoot} (run "npm install" there, or open Longhand yourself).`);
@@ -303,14 +310,24 @@ Relative paths are relative to this directory.`;
 
 function setupText() {
   const script = path.join(repoRoot, 'bin', 'longhand.mjs');
-  return `Two ways to connect Claude Code to Longhand:
+  // The Node running this file, by its full path (Claude Desktop starts servers without the shell's PATH); the app's own
+  // binary runs it as Node with ELECTRON_RUN_AS_NODE.
+  const env = process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {};
+  const envFlags = Object.entries(env).map(([k, v]) => ` -e ${k}=${v}`).join('');
+  const desktop = JSON.stringify({ mcpServers: { longhand: { command: process.execPath, args: [script, 'mcp'], ...(envFlags ? { env } : {}) } } }, null, 2);
+  return `Three ways to connect an agent to Longhand (Agent → Connect Claude Code or Claude Desktop… in the app does each for you):
 
-1. IDE integration (/ide): run \`claude\` in Longhand's terminal and it connects by
-   itself, or run \`claude\` in a folder Longhand has open and type /ide.
+1. Claude Code in Longhand's terminal (/ide): run \`claude\` in a terminal in Longhand and it connects
+   by itself, or run \`claude\` in a folder Longhand has open and type /ide.
 
-2. MCP server (once, for all your projects):
+2. Claude Code in every project (MCP), once:
 
-     claude mcp add --scope user longhand -- node "${script}" mcp`;
+     claude mcp add --scope user longhand${envFlags} -- "${process.execPath}" "${script}" mcp
+
+3. Claude Desktop: add this to its claude_desktop_config.json (Settings → Developer → Edit Config),
+   then quit and reopen Claude Desktop:
+
+${desktop.replace(/^/gm, '     ')}`;
 }
 
 const BOOLEAN_FLAGS = new Set(['help', 'no-focus', 'debug']);

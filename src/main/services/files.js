@@ -7,6 +7,8 @@ const path = require('path');
 
 const EXCLUDED = new Set(['.git', '.DS_Store', 'Thumbs.db', '.svn', '.hg']);
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // refuse to open files larger than 20MB
+const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif' };
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -105,6 +107,14 @@ function registerFileService() {
   ipcMain.handle('fs:readFile', (_e, filePath) => readFile(filePath));
   ipcMain.handle('fs:writeFile', (_e, filePath, content) => fsp.writeFile(filePath, content, 'utf8'));
   ipcMain.handle('fs:exists', (_e, p) => fs.existsSync(p));
+  // A picture for the Markdown preview, as a data: URL (the page loads no files by address).
+  ipcMain.handle('fs:readImage', async (_e, p) => {
+    const mime = IMAGE_TYPES[path.extname(String(p)).slice(1).toLowerCase()];
+    if (!mime) throw new Error(`${path.basename(p)} is not a picture.`);
+    const stat = await fsp.stat(p);
+    if (stat.size > MAX_IMAGE_SIZE) throw new Error(`${path.basename(p)} is too large to show (${(stat.size / 1048576).toFixed(1)} MB).`);
+    return `data:${mime};base64,${(await fsp.readFile(p)).toString('base64')}`;
+  });
   // The real path (symlinks resolved), so paths from git, agents and the explorer agree.
   // A file that doesn't exist yet keeps its name under its parent's real path.
   ipcMain.handle('fs:realpath', async (_e, p) => {

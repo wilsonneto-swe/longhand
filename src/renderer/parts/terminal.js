@@ -222,6 +222,15 @@ export class TerminalPanel {
     }
   }
 
+  /** A new terminal that types `line` once its shell has settled, as the user would (they see it run). */
+  async runInNew(line, { name, cwd } = {}) {
+    const inst = await this.create({ cwd, name, focus: true });
+    if (inst.id == null) return null;
+    await this.whenQuiet(inst);
+    api.pty.write(inst.id, `${line}\r`);
+    return inst;
+  }
+
   /**
    * Run a command line in the dedicated "Run" terminal, reusing it between
    * runs. A program still running from the previous run is interrupted first.

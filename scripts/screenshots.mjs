@@ -156,6 +156,46 @@ if (redisUp) {
     ('Foundation', 'Isaac Asimov', 1951, null);`);
   db.close();
 }
+// A Markdown page with a Mermaid diagram, and a drawing (Excaliboard's example).
+write(
+  'docs/ARCHITECTURE.md',
+  [
+    '# Architecture',
+    '',
+    'How the bookshelf is put together: an HTTP API in front of the shelf, SQLite for the books, Redis for sessions.',
+    '',
+    '> [!NOTE]',
+    '> The diagram is Mermaid: edit it on the left and it redraws on the right.',
+    '',
+    '```mermaid',
+    'flowchart LR',
+    '  reader([Reader]) -->|HTTP| api[Bookshelf API]',
+    '  api --> shelf[(library.db)]',
+    '  api --> cache[(Redis sessions)]',
+    '  api -. reports .-> report[client/report.py]',
+    '```',
+    '',
+    '## Endpoints',
+    '',
+    '| Method | Path | What it does |',
+    '| :----- | :--- | :----------- |',
+    '| `GET` | `/books` | Lists the books |',
+    '| `POST` | `/books` | Adds a book |',
+    '',
+    '## To do',
+    '',
+    '- [x] Search by tag',
+    '- [ ] Import from a CSV file',
+    '',
+  ].join('\n')
+);
+fs.copyFileSync(path.join(appDir, 'docs', 'examples', 'Sharding.excalidraw'), path.join(root, 'docs', 'sharding.excalidraw'));
+// Claude Code on the demo home's PATH (a stand-in), for the Connect an Agent picture.
+fs.mkdirSync(path.join(base, '.local', 'bin'), { recursive: true });
+fs.writeFileSync(path.join(base, '.local', 'bin', 'claude'), '#!/bin/sh\necho "claude (demo)"\n', { mode: 0o755 });
+fs.writeFileSync(path.join(base, '.zshenv'), 'export PATH="$HOME/.local/bin:$PATH"\n');
+fs.mkdirSync(path.join(base, 'Library', 'Application Support', 'Claude'), { recursive: true });
+
 // Build output git ignores: dimmed in the explorer.
 write('.gitignore', 'dist/\n*.log\n.env\n');
 write('dist/shelf.js', '// built from src/shelf.ts\n');
@@ -311,6 +351,42 @@ try {
     await shot('redis');
     await call('redis_command', { connection: 'redis', commands: 'HGETALL book:2\nZRANGE ratings 0 -1 WITHSCORES\nTTL session:abc\nXRANGE events - +', show: true });
     await shot('redis-console');
+  }
+
+  // Markdown: the source next to its preview, with a Mermaid diagram.
+  if (want('markdown')) {
+    await closePanel();
+    await call('open_file', { path: path.join(root, 'docs/ARCHITECTURE.md') });
+    await waitFor(() => page.$('#markdown-mode:not(.hidden)'), 'the Markdown views');
+    await page.click('#markdown-mode button[data-mode="split"]');
+    await waitFor(() => page.$('#markdown-preview .mermaid-diagram svg'), 'the diagram', 30000);
+    await shot('markdown');
+  }
+
+  // A drawing: Excaliboard's system-design figures in the drawing editor.
+  if (want('drawing')) {
+    await closePanel();
+    await call('open_file', { path: path.join(root, 'docs/sharding.excalidraw') });
+    await waitFor(() => page.$('.excaliboard-view .excalidraw__canvas.interactive'), 'the drawing', 30000);
+    await sleep(1500);
+    await shot('drawing');
+  }
+
+  // Connect an Agent: the three ways, with the paths an installed Longhand shows.
+  if (want('connect')) {
+    await closePanel();
+    await page.evaluate(() => document.querySelector('.statusbar-item.agent-status, .statusbar-item.agent-connect')?.click());
+    await waitFor(() => page.$('.agent-setup-card'), 'the guide');
+    await page.evaluate((checkout) => {
+      const exe = `${checkout}/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron`;
+      for (const pre of document.querySelectorAll('.agent-setup-code pre')) {
+        pre.textContent = pre.textContent
+          .replaceAll(exe, '/Applications/Longhand.app/Contents/MacOS/Longhand')
+          .replaceAll(`${checkout}/bin/longhand.mjs`, '/Applications/Longhand.app/Contents/Resources/app.asar.unpacked/bin/longhand.mjs');
+      }
+      document.querySelector('.agent-setup-connected')?.remove(); // this script's own connection
+    }, appDir);
+    await shot('connect');
   }
 
   // A worktree: its own window, with the Worktree chip in the title bar and the status bar.

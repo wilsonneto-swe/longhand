@@ -33,7 +33,7 @@ See the [README](README.md#install-and-run) for what each language and the datab
 
 `node scripts/screenshots.mjs` (after `npm run build`) retakes the README's pictures from a demo
 project; pass scene names (`editor`, `search`, `scm`, `debug`, `http`, `database`, `redis`,
-`agent`, `worktree`) to retake only some.
+`agent`, `markdown`, `drawing`, `connect`, `worktree`) to retake only some.
 
 ## Reporting a problem
 

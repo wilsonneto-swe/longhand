@@ -1,7 +1,7 @@
 {
   "name": "longhand",
   "productName": "Longhand",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A quiet code editor for writing code by hand: language servers, debugging (.NET, Python, Node.js), git with worktrees, ⌘K search, HTTP requests, databases (PostgreSQL, SQL Server, SQLite, Redis). No AI inside: coding agents connect over MCP and Claude Code's /ide.",
   "keywords": [
     "editor",

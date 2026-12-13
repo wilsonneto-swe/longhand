@@ -6,8 +6,11 @@ const path = require('path');
 
 if (process.platform === 'win32') process.exit(0);
 
+// Every architecture of this platform, not only this machine's: a release for Apple silicon and
+// Intel is built on one Mac, and the other architecture's helper ships in its app.
+const prebuilds = path.join(__dirname, '..', 'node_modules', 'node-pty', 'prebuilds');
 const roots = [
-  path.join(__dirname, '..', 'node_modules', 'node-pty', 'prebuilds', `${process.platform}-${process.arch}`),
+  ...(fs.existsSync(prebuilds) ? fs.readdirSync(prebuilds).filter((d) => d.startsWith(`${process.platform}-`)).map((d) => path.join(prebuilds, d)) : []),
   path.join(__dirname, '..', 'node_modules', 'node-pty', 'build', 'Release'),
 ];
 

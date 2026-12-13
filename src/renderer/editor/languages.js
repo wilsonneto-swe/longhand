@@ -5,7 +5,7 @@
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
-import { yaml } from '@codemirror/lang-yaml';
+import { yaml, yamlFrontmatter } from '@codemirror/lang-yaml';
 import { sql, StandardSQL } from '@codemirror/lang-sql';
 import { redisSupport } from '../db/redis-language.js';
 import { autocompletion } from '@codemirror/autocomplete';
@@ -17,6 +17,8 @@ import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { diff } from '@codemirror/legacy-modes/mode/diff';
 import { httpLanguage } from '../http/language.js';
 import { httpEditorExtensions } from '../http/editor.js';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { mermaidLanguage } from '../markdown/mermaid-language.js';
 
 // The C# grammar is CodeMirror's legacy (stream) tokenizer. It does not tell
 // method calls or types apart from other identifiers, so add a few cheap
@@ -89,15 +91,48 @@ export const LANGUAGES = [
   { id: 'http', name: 'HTTP', extensions: ['http', 'rest'], support: () => [httpLanguage, httpEditorExtensions], icon: icon('⇄', '#6FD6C2') },
   { id: 'shellscript', name: 'Shell Script', extensions: ['sh', 'bash', 'zsh'], support: () => shellLanguage, icon: icon('sh', '#6FD6C2') },
   { id: 'diff', name: 'Diff', extensions: ['diff', 'patch'], support: () => diffLanguage, icon: icon('±', '#F2B77E') },
+  // GitHub's Markdown (tables, task lists, strikethrough, autolinks); code blocks highlighted in their language.
+  // A Markdown or Mermaid file opens in the preview (src/renderer/markdown/preview.js).
+  {
+    id: 'markdown',
+    name: 'Markdown',
+    extensions: ['md', 'markdown', 'mdown', 'mkd', 'mkdn'],
+    // Front matter (--- yaml --- at the top) is highlighted as YAML.
+    support: () => yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: (info) => fenceLanguage(info) }) }),
+    icon: icon('#', '#7DA6FF'),
+    preview: true,
+  },
+  { id: 'mermaid', name: 'Mermaid', extensions: ['mmd', 'mermaid'], support: () => mermaidLanguage, icon: icon('mmd', '#6FD6C2'), preview: true },
 ];
 
 export const languageById = (id) => LANGUAGES.find((l) => l.id === id) || null;
+
+// A code block's info string (```ts, ```python, ```shell...) to a language of the registry.
+const FENCE_ALIASES = { js: 'javascript', node: 'javascript', ts: 'typescript', py: 'python', python3: 'python', cs: 'csharp', 'c#': 'csharp', sh: 'shellscript', bash: 'shellscript', shell: 'shellscript', zsh: 'shellscript', console: 'shellscript', yml: 'yaml', jsonc: 'json', json5: 'json', docker: 'dockerfile', env: 'dotenv', patch: 'diff', md: 'markdown', mmd: 'mermaid', rest: 'http' };
+const fenceLanguages = new Map();
+
+/** The CodeMirror Language for a code block's info string, or null. */
+export function fenceLanguage(info) {
+  const name = String(info || '').trim().split(/[\s{]/)[0].toLowerCase();
+  if (!name) return null;
+  if (fenceLanguages.has(name)) return fenceLanguages.get(name);
+  const id = FENCE_ALIASES[name] || name;
+  const lang = LANGUAGES.find((l) => l.id === id || l.extensions.includes(name) || l.name.toLowerCase() === name);
+  let language = null;
+  if (lang && lang.id !== 'markdown') {
+    const support = lang.support();
+    const parts = Array.isArray(support) ? support.flat(Infinity) : [support];
+    language = parts.map((p) => (p && p.language) || (p && p.parser ? p : null)).find(Boolean) || null;
+  }
+  fenceLanguages.set(name, language);
+  return language;
+}
 
 export const PLAIN_TEXT = { id: 'plaintext', name: 'Plain Text', extensions: ['txt'], support: () => [], icon: null };
 
 // Icons for common files that have no highlighting (yet).
 const EXTRA_ICONS = {
-  md: icon('#', '#7DA6FF'),
+  excalidraw: icon('◇', '#C3A6FF'),
   html: icon('<>', '#FF8A75'),
   css: icon('css', '#C3A6FF'),
   sln: icon('sln', '#C3A6FF'),

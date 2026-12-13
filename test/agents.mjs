@@ -4,11 +4,18 @@
 // Part of `npm test`.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { spawn, spawnSync, execSync } from 'node:child_process';
 import WebSocket from 'ws';
 import { launch, mod, appDir, sleep, resultsDir } from './lib.mjs';
+
+// Claude Desktop's settings, as a user has them (another server, another setting): Connect an Agent adds Longhand.
+const desktopDir = fs.mkdtempSync(path.join(os.tmpdir(), 'longhand-desktop-'));
+const desktopConfig = path.join(desktopDir, 'claude_desktop_config.json');
+fs.writeFileSync(desktopConfig, JSON.stringify({ mcpServers: { other: { command: 'other-server', args: [] } }, globalShortcut: 'Ctrl+Space' }, null, 2));
+process.env.LONGHAND_CLAUDE_DESKTOP_CONFIG = desktopConfig;
 
 const lh = await launch({ git: true, files: { 'notes.txt': 'first\n' } });
 const { app, page, call, step, waitFor, open, file, workspace, userData, claudeDir } = lh;
@@ -332,6 +339,39 @@ await step('the CLI talks to the app', async () => {
   assert.match(tools.stdout, /^run_in_terminal\s+Run a command in a terminal$/m);
 });
 
+await step('Connect an Agent: the Claude Code command; Claude Desktop gets Longhand (its settings kept), which reaches the app', async () => {
+  await app.evaluate(({ dialog }) => (dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false })));
+  await page.click('#statusbar .agent-status, #statusbar .agent-connect');
+  await waitFor(() => page.$('.agent-setup-card'), 'the guide');
+  const command = await page.$eval('.agent-setup-card:nth-of-type(2) .agent-setup-code pre', (el) => el.textContent);
+  assert.match(command, /^claude mcp add --scope user longhand -e ELECTRON_RUN_AS_NODE=1 -- ".+" ".+longhand\.mjs" mcp$/);
+  await page.click('.agent-setup-card:nth-of-type(3) .agent-setup-actions .button');
+  await waitFor(() => /"longhand"/.test(fs.readFileSync(desktopConfig, 'utf8')), 'the settings written');
+  const config = JSON.parse(fs.readFileSync(desktopConfig, 'utf8'));
+  assert.deepEqual(config.mcpServers.other, { command: 'other-server', args: [] });
+  assert.equal(config.globalShortcut, 'Ctrl+Space');
+  await waitFor(async () => (await page.textContent('.agent-setup-card:nth-of-type(3) .agent-setup-badge')) === 'Added', 'shown as added');
+  // The entry, started as Claude Desktop starts it (no shell, its own environment), reaches this app.
+  const entry = config.mcpServers.longhand;
+  const server = spawn(entry.command, entry.args, { env: { ...process.env, ...entry.env, LONGHAND_USER_DATA: userData, LONGHAND_NO_LAUNCH: '1' }, stdio: ['pipe', 'pipe', 'inherit'] });
+  const replies = new Map();
+  readline.createInterface({ input: server.stdout }).on('line', (line) => {
+    const message = JSON.parse(line);
+    replies.get(message.id)?.(message);
+  });
+  const ask = (id, method, params) =>
+    new Promise((resolve) => {
+      replies.set(id, resolve);
+      server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+    });
+  const init = await ask(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'desktop-test', version: '1' } });
+  assert.equal(init.result.serverInfo.name, 'longhand');
+  const state = JSON.parse((await ask(2, 'tools/call', { name: 'get_state', arguments: {} })).result.content[0].text);
+  assert.equal(state.folder, workspace);
+  server.kill();
+  await page.keyboard.press(`${mod}+w`);
+});
+
 await step('Agent > Allow Agent Connections turns the socket and /ide off and on', async () => {
   ws.close();
   await menu('Allow Agent Connections');
@@ -353,4 +393,5 @@ await step('the lock file is removed when Longhand quits', async () => {
   assert.deepEqual(fs.readdirSync(lockDir), []);
 });
 lh.cleanup();
+fs.rmSync(desktopDir, { recursive: true, force: true });
 console.log(`\n${lh.passed} checks passed.`);

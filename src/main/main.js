@@ -1,5 +1,5 @@
 // Main process entry: creates the window, wires services and the menu.
-const { app, BrowserWindow, ipcMain, Menu, screen, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen, clipboard, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -12,6 +12,7 @@ const { registerDapService } = require('./services/dap');
 const { registerHttpService } = require('./services/http');
 const { registerDbService } = require('./services/db');
 const { registerSearchService } = require('./services/search');
+const { registerAgentSetupService } = require('./services/agent-setup');
 const automation = require('./services/automation');
 const ide = require('./services/ide');
 const { registerIdeService } = ide;
@@ -196,7 +197,20 @@ function registerAppIpc() {
       version: app.getVersion(),
       appPath: app.getAppPath(),
       isPackaged: app.isPackaged,
+      execPath: process.execPath,
     };
+  });
+
+  // A link from the Markdown preview or a drawing: web and mail links open in the system's apps; nothing else does.
+  ipcMain.handle('app:openExternal', async (_e, url) => {
+    let parsed;
+    try {
+      parsed = new URL(String(url));
+    } catch {
+      throw new Error(`Not a link: ${url}`);
+    }
+    if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) throw new Error(`Longhand opens only web and mail links, not ${parsed.protocol}`);
+    await shell.openExternal(parsed.href);
   });
 
   ipcMain.on('app:copyText', (_e, text) => clipboard.writeText(String(text)));
@@ -258,6 +272,7 @@ app.whenReady().then(() => {
   registerHttpService();
   registerDbService();
   registerSearchService();
+  registerAgentSetupService();
   automation.registerAutomationService({ onEnabled: () => buildMenu(menuOptions) });
   registerIdeService();
   buildMenu(menuOptions);

@@ -5,6 +5,8 @@ export const PALETTE_COMMANDS = [
   ['File', 'workbench.openFolder', 'Open Folder...', 'folder-opened'],
   ['File', 'workbench.closeFolder', 'Close Folder', 'close'],
   ['File', 'file.new', 'New File', 'new-file'],
+  ['File', 'drawing.new', 'New Drawing', 'edit'],
+  ['File', 'drawing.exportImage', 'Export Drawing as Image', 'file-media'],
   ['File', 'file.save', 'Save', 'save'],
   ['File', 'file.saveAs', 'Save As...', 'save-as'],
   ['File', 'file.saveAll', 'Save All', 'save-all'],
@@ -70,6 +72,7 @@ export const PALETTE_COMMANDS = [
   ['Database', 'db.runQuery', 'Run Query', 'play'],
   ['Database', 'db.selectConnection', 'Select Connection...', 'database'],
   // agents and language servers
+  ['Agent', 'agent.setup', 'Connect Claude Code or Claude Desktop…', 'plug'],
   ['Agent', 'agent.copySetup', 'Copy MCP Setup Command', 'plug'],
   ['Agent', 'claude.sendSelection', 'Send Selection to Claude Code', 'send'],
   ['Agent', 'annotations.addComment', 'Add a Comment on Lines', 'comment-discussion'],

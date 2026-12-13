@@ -16,7 +16,7 @@ const MODES = [
   { id: 'commands', label: 'Commands', prefix: '>' },
 ];
 const PREFIXES = { '>': 'commands', '@': 'symbols', '#': 'symbols', '/': 'text', '%': 'text' };
-const GLYPHS = { function: 'ƒ', method: 'ƒ', constructor: 'ƒ', class: 'C', struct: 'S', interface: 'I', enum: 'E', enumMember: 'e', type: 'T', variable: 'v', constant: 'c', property: 'p', field: 'p', module: '{}', namespace: '{}', package: '{}' };
+const GLYPHS = { heading: '#', function: 'ƒ', method: 'ƒ', constructor: 'ƒ', class: 'C', struct: 'S', interface: 'I', enum: 'E', enumMember: 'e', type: 'T', variable: 'v', constant: 'c', property: 'p', field: 'p', module: '{}', namespace: '{}', package: '{}' };
 const GROUP_LIMIT = { files: 6, symbols: 6, text: 6, commands: 4 };
 
 function el(tag, className, text) {

@@ -54,6 +54,9 @@ import { setGitBase } from './git/gutter.js';
 import { AnnotationStore } from './annotations/store.js';
 import { setAnnotationActions } from './annotations/decorations.js';
 import { createAgentHandlers } from './agent/handlers.js';
+import { Drawings, isDrawing } from './excalidraw/drawings.js';
+import { MarkdownPreview, isPreviewable } from './markdown/preview.js';
+import { AgentSetupView } from './agent/setup.js';
 import {
   CONFIG_FILE,
   readRunConfig,
@@ -86,6 +89,7 @@ async function main() {
   let agent = null;
   let tablePages = null;
   let redisPages = null;
+  let drawings = null;
 
   const editor = new EditorPart({
     getDefaultFolder: () => explorer.rootPath || info.homedir,
@@ -95,8 +99,11 @@ async function main() {
       agent?.tabClosed(tab);
       tablePages?.closed(tab);
       redisPages?.closed(tab);
+      drawings?.closed(tab);
     },
     hooks: {
+      // .excalidraw files open in the drawing editor, wherever they are opened from.
+      openFile: (path, options) => (drawings && isDrawing(path) ? drawings.open(path, options) : null),
       textTabOpened: (tab) => {
         lsp.attach(tab);
         loadGitBase(tab);
@@ -421,6 +428,8 @@ async function main() {
     git.scheduleRefresh();
     await explorer.handleFileChanges(paths);
     await editor.handleFileChanges(paths);
+    await drawings?.handleFileChanges(paths);
+    preview.filesChanged(paths);
     if (explorer.rootPath && paths.includes(join(explorer.rootPath, CONFIG_FILE))) debugView.refreshConfigurations();
   });
 
@@ -429,6 +438,60 @@ async function main() {
   const dialogMessage = (text, detail, buttons = ['OK'], type = 'info') =>
     api.dialog.message({ type, message: text, detail, buttons, defaultId: 0, cancelId: buttons.length - 1 });
   const message = dialogMessage;
+
+  // --- drawings (.excalidraw) -------------------------------------------------------------
+
+  drawings = new Drawings({
+    editor,
+    openFile: (path) => editor.openFile(path),
+    message: (text, detail) => message(text, detail),
+    defaultFolder: () => {
+      const node = explorer.selected;
+      return node ? (node.isDirectory ? node.path : dirname(node.path)) : explorer.rootPath;
+    },
+  });
+  registerCommand('drawing.new', () => drawings.create());
+  registerCommand('drawing.exportImage', () => drawings.exportImage());
+
+  // --- Markdown and Mermaid preview ---------------------------------------------------------
+
+  const markdownModeEl = document.getElementById('markdown-mode');
+  const MODE_COMMANDS = { source: 'markdown.showSource', split: 'markdown.showSplit', preview: 'markdown.showPreview' };
+  const MODE_LABELS = { source: 'Source', split: 'Source and Preview', preview: 'Preview' };
+  const preview = new MarkdownPreview({
+    editor,
+    getRoot: () => explorer.rootPath,
+    openFile: (path) => editor.openFile(path),
+    message: (text, detail) => message(text, detail),
+    onModeChange: () => renderMarkdownMode(),
+  });
+  function renderMarkdownMode() {
+    const tab = editor.active;
+    const show = isPreviewable(tab);
+    markdownModeEl.classList.toggle('hidden', !show);
+    if (!show) return;
+    const mode = preview.modeOf(tab);
+    for (const b of markdownModeEl.querySelectorAll('button[data-mode]')) {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', String(on));
+      const key = keybindingLabel(MODE_COMMANDS[b.dataset.mode]);
+      b.title = key ? `${MODE_LABELS[b.dataset.mode]} (${key})` : MODE_LABELS[b.dataset.mode];
+    }
+  }
+  markdownModeEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mode]');
+    if (b) preview.setMode(b.dataset.mode);
+  });
+  registerCommand('markdown.showSource', () => preview.setMode('source'));
+  registerCommand('markdown.showSplit', () => preview.setMode('split'));
+  registerCommand('markdown.showPreview', () => preview.setMode('preview'));
+  registerCommand('markdown.togglePreview', () => {
+    const tab = editor.active;
+    if (isPreviewable(tab)) preview.setMode(preview.modeOf(tab) === 'source' ? 'preview' : 'source');
+  });
+  registerKeybinding({ key: 'mod+shift+v', command: 'markdown.togglePreview' });
+  registerKeybinding({ key: 'mod+alt+v', command: 'markdown.showSplit' });
 
   registerCommand('workbench.openFolder', () => openFolder());
   registerCommand('workbench.closeFolder', async () => {
@@ -647,11 +710,13 @@ async function main() {
     api.ide.notify('at_mentioned', { filePath: value.filePath, lineStart: start.line, lineEnd: lastLine });
   });
 
+  // Connect an Agent: Claude Code in the terminal, Claude Code in every project (MCP), Claude Desktop.
+  const agentSetup = new AgentSetupView({ editor, terminal, message: (text, detail) => message(text, detail), home: info.homedir });
+  registerCommand('agent.setup', () => agentSetup.open());
   registerCommand('agent.copySetup', async () => {
-    const base = info.isPackaged ? info.appPath.replace(/app\.asar$/, 'app.asar.unpacked') : info.appPath;
-    const command = `claude mcp add --scope user longhand -- node "${join(join(base, 'bin'), 'longhand.mjs')}" mcp`;
-    api.app.copyText(command);
-    await message('MCP setup command copied', `${command}\n\nOr run \`claude\` in Longhand's terminal: Claude Code connects to Longhand by itself (/ide).`);
+    const { claudeCodeCommand } = await api.agentSetup.info();
+    api.app.copyText(claudeCodeCommand);
+    await message('MCP setup command copied', `${claudeCodeCommand}\n\nOr run \`claude\` in Longhand's terminal: Claude Code connects to Longhand by itself (/ide). Agent → Connect Claude Code or Claude Desktop… shows every way.`);
   });
 
   // --- search (⌘K): files, symbols, text, commands --------------------------------------------
@@ -689,7 +754,7 @@ async function main() {
   const outlineList = document.getElementById('outline-list');
   let outline = { path: null, symbols: [] };
   let outlineTimer = null;
-  const SYMBOL_GLYPHS = { function: 'ƒ', method: 'ƒ', constructor: 'ƒ', class: 'C', struct: 'S', interface: 'I', enum: 'E', type: 'T', variable: 'v', constant: 'c', property: 'p', field: 'p', module: '{}', namespace: '{}' };
+  const SYMBOL_GLYPHS = { heading: '#', function: 'ƒ', method: 'ƒ', constructor: 'ƒ', class: 'C', struct: 'S', interface: 'I', enum: 'E', type: 'T', variable: 'v', constant: 'c', property: 'p', field: 'p', module: '{}', namespace: '{}' };
   document.getElementById('outline-header').addEventListener('click', () => outlineEl.classList.toggle('collapsed'));
   async function loadOutline() {
     clearTimeout(outlineTimer);
@@ -709,7 +774,7 @@ async function main() {
     updateCurrentSymbol(true);
   }
   function renderOutline() {
-    // Files without symbols (Markdown, .http...) leave the room to the tree.
+    // Files without symbols (.http, plain text...) leave the room to the tree. A Markdown file lists its headings.
     outlineEl.classList.toggle('hidden', !outline.path || !outline.symbols.length);
     const rows = outline.symbols.slice(0, 400).map((s, i) => {
       const row = document.createElement('div');
@@ -727,7 +792,10 @@ async function main() {
       line.className = 'outline-line';
       line.textContent = String(s.line);
       row.append(glyph, name, line);
-      row.addEventListener('click', () => editor.openLocation(outline.path, s.line, { focus: true }));
+      row.addEventListener('click', async () => {
+        await editor.openLocation(outline.path, s.line, { focus: true });
+        preview.revealLine(s.line); // a Markdown heading, also in the preview
+      });
       return row;
     });
     if (!rows.length) {
@@ -1202,6 +1270,7 @@ async function main() {
 
   function updateEditorActions() {
     const tab = editor.active;
+    renderMarkdownMode();
     const text = tab?.kind === 'text';
     runButton.classList.toggle('hidden', !text);
     runButton.title = httpTab() ? `Send Request (${keybindingLabel('http.send')})` : queryTab() ? `Run Query (${keybindingLabel('db.runQuery')})` : `Run Without Debugging (${keybindingLabel('workbench.action.debug.run')})`;
@@ -1507,7 +1576,8 @@ async function main() {
       const clients = agentStatus.clients || [];
       const claude = clients.find((c) => /claude/i.test(c));
       const label = claude ? claude.replace(/\s*\(\/ide\)/, '') : clients.length ? `${clients.length} agent${clients.length > 1 ? 's' : ''}` : '';
-      if (label) left.push(item(label, { icon: 'plug', title: `Connected: ${clients.join(', ')}`, command: 'agent.copySetup', className: 'agent-status' }));
+      if (label) left.push(item(label, { icon: 'plug', title: `Connected: ${clients.join(', ')}`, command: 'agent.setup', className: 'agent-status' }));
+      else left.push(item('', { icon: 'plug', title: 'Connect an agent: Claude Code or Claude Desktop', command: 'agent.setup', className: 'agent-connect' }));
     }
     statusLeft.replaceChildren(...left);
 
@@ -1665,6 +1735,8 @@ async function main() {
   // --- wiring -------------------------------------------------------------
 
   editor.on('active', (tab) => {
+    if (tab?.meta?.drawing) requestAnimationFrame(() => drawings.focusActive());
+    preview.update();
     loadOutline();
     updateTitle();
     updateEditorActions();
@@ -1680,6 +1752,7 @@ async function main() {
   editor.on('status', () => {
     renderStatus();
     updateCurrentSymbol();
+    preview.changed();
   });
   editor.on('dirty', () => {
     updateTitle();
@@ -1696,6 +1769,7 @@ async function main() {
 
   // Closing the window with unsaved changes: ask first.
   api.window.onRequestClose(async () => {
+    await editor.flushViews(); // drawings write their pending edits
     const dirty = editor.dirtyTabs;
     if (dirty.length) {
       const choice = await editor.confirmSaveMany(dirty);

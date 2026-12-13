@@ -46,6 +46,34 @@ code font **JetBrains Mono** (© The JetBrains Mono Project Authors,
 | [ioredis](https://github.com/redis/ioredis) | Redis connections | MIT, © Zihua Li |
 | [codemirror-minimap](https://github.com/replit/codemirror-minimap), [codemirror-indentation-markers](https://github.com/replit/codemirror-indentation-markers) (`@replit/*`) | The editor's minimap and indent guides | MIT, © Brady Madden; © Sergei Chestakov |
 | [SQLite](https://sqlite.org), through Node.js's built-in `node:sqlite` | SQLite databases | Public domain |
+| [markdown-it](https://github.com/markdown-it/markdown-it) and its [footnote](https://github.com/markdown-it/markdown-it-footnote) and [emoji](https://github.com/markdown-it/markdown-it-emoji) plugins | The Markdown preview | MIT, © Vitaly Puzrin, Alex Kocharin |
+| [markdown-it-task-lists](https://github.com/revin/markdown-it-task-lists) | Task lists in the preview | ISC, © Revin Guillen |
+| [markdown-it-github-alerts](https://github.com/antfu/markdown-it-github-alerts) | Alerts (`> [!NOTE]`) in the preview | MIT, © Anthony Fu |
+| [github-slugger](https://github.com/Flet/github-slugger) | Heading anchors as GitHub makes them | ISC, © Dan Flettre |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | Sanitizing the preview's HTML | Apache-2.0 or MPL-2.0, © Cure53 and other contributors |
+| [KaTeX](https://github.com/KaTeX/KaTeX) | Math in the preview; its fonts are bundled too | MIT, © Khan Academy and other contributors |
+| [Mermaid](https://github.com/mermaid-js/mermaid) and its dependencies (d3, dagre-d3-es, cytoscape, khroma, lodash-es, dayjs and others) | Diagrams in the preview | MIT, © Knut Sveidqvist and contributors; d3: ISC, © Mike Bostock; the others MIT or ISC |
+| [@codemirror/lang-markdown](https://github.com/codemirror/lang-markdown) | Markdown highlighting | MIT, © Marijn Haverbeke and others |
+| [Excalidraw](https://github.com/excalidraw/excalidraw) (`@excalidraw/excalidraw` 0.18.1) | The drawing editor (see below for its fonts and dependencies) | MIT, © Excalidraw |
+| [React](https://github.com/facebook/react) (`react`, `react-dom`, `scheduler`) | The drawing editor's interface | MIT, © Meta Platforms, Inc. and affiliates |
+| [Excaliboard](https://github.com/wilsonneto-swe/excaliboard-obsidian) | The drawing editor's code (its editor, system-design figures and scene handling, shared with the Obsidian plugin) | MIT, © Wilson Neto |
+
+## The drawing editor's fonts and dependencies
+
+The drawing editor's bundle (`out/renderer/excalidraw.js`) embeds the fonts Excalidraw 0.18.1 draws with, as data URLs:
+**Excalifont** (© Excalidraw), **Virgil** (© Ellinor Rapp, Reserved Font Name Virgil), **Nunito** (© The Nunito Project
+Authors), **Lilita One** (© Juan Montoreano), **Cascadia Code** (© Microsoft Corporation) and its interface font
+**Assistant** (© The Assistant Project Authors; © The Source Sans Pro Authors), all under the
+[SIL Open Font License 1.1](https://openfontlicense.org), and **Comic Shanns** (© Shannon Miwa, Jesus Gonzalez, Rodrigo
+Batista de Moraes), under the MIT License. Xiaolai and Liberation Sans are left out (text in them uses a system font).
+
+Excalidraw's own dependencies are bundled with it: icons from Font Awesome Free (CC BY 4.0, © Fonticons, Inc.) and
+Tabler Icons (MIT), browser-fs-access and crc-32 (Apache-2.0), fractional-indexing (CC0 1.0), pako (MIT and zlib),
+tslib (0BSD) and others under the MIT or ISC License. Excaliboard's
+[THIRD-PARTY-NOTICES.md](https://github.com/wilsonneto-swe/excaliboard-obsidian/blob/main/THIRD-PARTY-NOTICES.md) lists
+each one with its copyright lines and license text; Longhand bundles the same Excalidraw build.
+
+KaTeX's fonts (`KaTeX_*`, in `out/renderer`) are under the MIT License with KaTeX.
 
 ## Downloaded on first use (not bundled)
 

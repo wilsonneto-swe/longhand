@@ -246,6 +246,11 @@ export class EditorPart {
 
   async openFile(path, { focus = true } = {}) {
     let tab = this.tabs.find((t) => t.path === path);
+    // A file another part shows in a view of its own (a drawing): it opens it, wherever the request comes from.
+    if (!tab) {
+      const custom = this.hooks.openFile?.(path, { focus });
+      if (custom) return custom;
+    }
     if (!tab) {
       if (!this.opening.has(path)) {
         this.opening.set(path, this.loadTab(path).finally(() => this.opening.delete(path)));
@@ -390,15 +395,28 @@ export class EditorPart {
    * Open (or activate) a tab that shows its own DOM instead of the code editor, e.g. an
    * agent's plan. `dom` is owned by the caller, which keeps it up to date.
    */
-  openView({ key, name, description, icon, dom, meta = {}, focus = true }) {
+  openView({ key, name, description, icon, dom, meta = {}, focus = true, path = null }) {
     let tab = this.tabs.find((t) => t.key === key);
     if (!tab) {
-      tab = { id: nextTabId++, key, kind: 'view', path: null, name, description, icon, dom, meta, untitled: false, deleted: false, lang: PLAIN_TEXT };
+      tab = { id: nextTabId++, key, kind: 'view', path, name, description, icon, dom, meta, untitled: false, deleted: false, lang: PLAIN_TEXT };
       this.insertTab(tab);
     } else Object.assign(tab, { name, description, icon, dom, meta });
     this.activate(tab, { focus });
     if (this.active === tab) this.render();
     return tab;
+  }
+
+  /** A view that edits a file (a drawing) has, or no longer has, a change waiting to be written. */
+  setViewDirty(tab, dirty) {
+    if (tab.kind !== 'view' || !!tab.dirty === dirty) return;
+    tab.dirty = dirty;
+    this.renderTabs();
+    this.emit('dirty');
+  }
+
+  /** Views that write their own files (meta.flush): write what is waiting, so nothing asks to save them. */
+  async flushViews(tabs = this.tabs) {
+    await Promise.all(tabs.filter((t) => t.kind === 'view' && t.meta?.flush).map((t) => t.meta.flush().catch(() => {})));
   }
 
   initDiffTab(tab, original, modified, controls) {
@@ -540,6 +558,10 @@ export class EditorPart {
   }
 
   async save(tab = this.active) {
+    if (tab?.kind === 'view' && tab.meta?.flush) {
+      await tab.meta.flush();
+      return true;
+    }
     if (!tab || tab.kind !== 'text') return false;
     if (tab.untitled) return this.saveAs(tab);
     const doc = this.stateOf(tab).doc;
@@ -586,6 +608,11 @@ export class EditorPart {
   retarget(tab, newPath) {
     tab.path = newPath;
     tab.name = basename(newPath);
+    if (tab.kind === 'view') {
+      tab.meta?.retargeted?.(newPath);
+      this.renderTabs();
+      return;
+    }
     if (tab.kind !== 'text') return;
     const lang = languageForFile(tab.name);
     if (lang !== tab.lang) {
@@ -616,6 +643,7 @@ export class EditorPart {
 
   async close(tab = this.active) {
     if (!tab) return true;
+    if (tab.kind === 'view' && tab.meta?.flush) await this.flushViews([tab]);
     if (tab.dirty) {
       this.activate(tab, { focus: false });
       const choice = await this.confirmSave(tab);
@@ -652,6 +680,7 @@ export class EditorPart {
 
   /** Close everything, asking once about unsaved files. Returns false if cancelled. */
   async closeAll() {
+    await this.flushViews();
     const dirty = this.dirtyTabs;
     if (dirty.length) {
       const choice = await this.confirmSaveMany(dirty);

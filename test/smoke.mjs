@@ -279,31 +279,60 @@ await step('opens find with Cmd/Ctrl+F', async () => {
 const isWrapped = (p) => p.evaluate(() => !!document.querySelector('.editor-container .cm-lineWrapping'));
 
 await step('long lines scroll behind an opaque gutter, and wrap with Alt+Z', async () => {
+  // Indented with spaces, and with a tab and a space (a row of a block comment).
   const words = 'words of a line much longer than the editor is wide '.repeat(8);
-  fs.writeFileSync(path.join(workspace, 'long.js'), `if (true) {\n  if (true) {\n    const text = '${words}';\n  }\n}\n`);
+  fs.writeFileSync(path.join(workspace, 'long.js'), `if (true) {\n    f('${words}');\n}\n\t/*\n\t * ${words}\n\t */\n`);
   await page.waitForSelector(`.tree-row[data-path$="${path.sep}long.js"]`, { timeout: 5000 });
   await openFromExplorer('long.js');
   const overflow = () => page.$eval('.editor-container .cm-scroller', (el) => el.scrollWidth - el.clientWidth);
-  assert.ok((await overflow()) > 0, 'the line runs off to the right');
+  assert.ok((await overflow()) > 0, 'the lines run off to the right');
   // An alpha below 1 would show the text through the line numbers.
   assert.match(await page.$eval('.editor-container .cm-gutters', (el) => getComputedStyle(el).backgroundColor), /^rgb\(/);
 
+  // Where the text of each long line starts, row by row.
+  const rowStarts = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.editor-container .cm-line')]
+        .filter((line) => line.textContent.includes('words of'))
+        .map((line) => {
+          const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode() && !texts.currentNode.data.trim());
+          const range = document.createRange();
+          range.setStart(texts.currentNode, texts.currentNode.data.search(/\S/));
+          range.setEndAfter(line.lastChild);
+          const rows = new Map();
+          for (const { top, left } of range.getClientRects()) rows.set(Math.round(top), Math.min(left, rows.get(Math.round(top)) ?? Infinity));
+          return [...rows.values()];
+        })
+    );
+  const before = await rowStarts();
   await page.keyboard.press('Alt+z');
   await waitFor(() => isWrapped(page), 'word wrap on');
   assert.equal(await overflow(), 0, 'nothing off to the right');
-  // The next rows start under the first one's text, not at the edge.
-  const lefts = await page.evaluate(() => {
-    const spans = [...document.querySelectorAll('.editor-container .cm-line span')];
-    const rows = [...spans.find((s) => s.textContent.startsWith("'words")).getClientRects()].slice(1);
-    return [spans.find((s) => s.textContent === 'const'), ...rows].map((r) => (r.getBoundingClientRect ? r.getBoundingClientRect() : r).left);
+  const after = await rowStarts();
+  assert.equal(after.length, 2);
+  after.forEach((rows, i) => {
+    assert.ok(rows.length > 2, `rows: ${rows}`);
+    // The first row stays where it was; the next ones start under its text, not at the edge.
+    assert.ok(rows.every((left) => Math.abs(left - before[i][0]) < 1), `unwrapped at ${before[i][0]}, rows at ${rows}`);
   });
-  assert.ok(lefts.length > 2 && lefts.every((left) => Math.abs(left - lefts[0]) < 1), `row starts: ${lefts}`);
   await page.screenshot({ path: path.join(resultsDir, 'word-wrap.png') });
 
   await openFromExplorer('hello.py');
   assert.ok(await isWrapped(page), 'on in the other tabs too');
   await page.keyboard.press('Alt+z');
   await waitFor(async () => !(await isWrapped(page)), 'word wrap off');
+});
+
+await step('Option+Z on a Mac: a shortcut, unless the keyboard types a letter or an ASCII symbol with it', async () => {
+  // Whether the app takes the key (a key it leaves alone types its character).
+  const takes = (key) => page.evaluate((k) => !document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', { key: k, code: 'KeyZ', altKey: true, bubbles: true, cancelable: true })), key);
+  assert.equal(await takes('ż'), false, 'Polish');
+  assert.equal(await takes('>'), false, 'Hungarian');
+  assert.equal(await isWrapped(page), false);
+  assert.equal(await takes('Ω'), true, 'most keyboards');
+  assert.ok(await isWrapped(page));
+  assert.equal(await takes('Ω'), true);
 });
 
 // --- Run Without Debugging (Ctrl+F5; F5 debugs, see debug.mjs) ---------------------

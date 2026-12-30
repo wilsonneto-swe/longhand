@@ -112,7 +112,9 @@ function buildMenu({ agentConnections = () => true, setAgentConnections = () => 
           ],
         },
         { type: 'separator' },
-        command('Toggle Word Wrap', 'editor.action.toggleWordWrap', 'Alt+Z'),
+        // No accelerator on a Mac: the menu would take ⌥Z from the page, where it can be text ("ż" on a
+        // Polish keyboard). The renderer's keybinding tells them apart.
+        command('Toggle Word Wrap', 'editor.action.toggleWordWrap', isMac ? undefined : 'Alt+Z'),
         { type: 'separator' },
         { role: 'reload', label: 'Reload Window' },
         { role: 'toggleDevTools' },

@@ -39,13 +39,11 @@ const hangingIndent = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations }
 );
 
-// The indentation, up to half of the editor (deeper code still needs room for its text).
-const HANG = 'min(var(--lh-hang) * 1ch, 50cqw)';
-
 const wrapTheme = EditorView.theme({
   '.cm-scroller': { containerType: 'inline-size' },
-  // Padding for every row, taken back from the first one, whose own spaces indent it.
-  '.cm-line.lh-hanging': { paddingLeft: `calc(${HANG} + 4px)`, textIndent: `calc(-1 * ${HANG})` },
+  // `hanging` indents the rows after the first, and leaves that one (and its tab stops) where it
+  // was. Up to half of the editor: deeper code still needs room for its text.
+  '.cm-line.lh-hanging': { textIndent: 'min(var(--lh-hang) * 1ch, 50cqw) hanging' },
   '.cm-line.lh-hanging > *': { textIndent: '0' },
 });
 

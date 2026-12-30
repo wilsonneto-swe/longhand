@@ -72,11 +72,21 @@ const CODE_KEYS = {
   BracketRight: ']',
 };
 
+// On a Mac, Option and a letter type a character. When people need that one (the same letter
+// with an accent, like ⌥Z for "ż" on a Polish keyboard, or an ASCII symbol, like ">" on a
+// Hungarian one), the key is text, not a shortcut.
+function typesText(event) {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.key.length !== 1) return false;
+  const [letter, accent] = event.key.normalize('NFD');
+  return /[!-/:-@[-`{-~]/.test(event.key) || (!!accent && event.code === `Key${letter.toUpperCase()}`);
+}
+
 // Physical keys for punctuation (so Ctrl+Shift+` is not seen as "~"), the
 // produced character for letters/digits (so non-QWERTY layouts work).
 function keyOf(event) {
   if (CODE_KEYS[event.code]) return CODE_KEYS[event.code];
   const k = event.key;
+  if (typesText(event)) return k;
   if (k.length === 1 && /[a-z0-9]/i.test(k)) return k.toLowerCase();
   if (/^Key[A-Z]$/.test(event.code)) return event.code.slice(3).toLowerCase();
   if (/^Digit\d$/.test(event.code)) return event.code.slice(5);

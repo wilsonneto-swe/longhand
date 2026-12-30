@@ -324,11 +324,11 @@ await step('long lines scroll behind an opaque gutter, and wrap with Alt+Z', asy
   await waitFor(async () => !(await isWrapped(page)), 'word wrap off');
 });
 
-await step('Option+Z on a Mac: a shortcut, unless the keyboard types a letter or an ASCII symbol with it', async () => {
+await step('Option+Z on a Mac: a shortcut, unless the keyboard types a Z with an accent or an ASCII symbol', async () => {
   // Whether the app takes the key (a key it leaves alone types its character).
   const takes = (key) => page.evaluate((k) => !document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', { key: k, code: 'KeyZ', altKey: true, bubbles: true, cancelable: true })), key);
   assert.equal(await takes('ż'), false, 'Polish');
-  assert.equal(await takes('>'), false, 'Hungarian');
+  assert.equal(await takes('<'), false, 'Lithuanian');
   assert.equal(await isWrapped(page), false);
   assert.equal(await takes('Ω'), true, 'most keyboards');
   assert.ok(await isWrapped(page));

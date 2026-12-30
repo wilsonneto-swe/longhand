@@ -1336,7 +1336,10 @@ async function main() {
   registerKeybinding({ key: 'ctrl+tab', command: 'workbench.action.nextEditor' });
   registerKeybinding({ key: 'ctrl+shift+tab', command: 'workbench.action.previousEditor' });
   registerKeybinding({ key: 'ctrl+g', command: 'editor.gotoLine', when: () => !terminal.hasFocus });
-  registerKeybinding({ key: 'alt+z', command: 'editor.action.toggleWordWrap', when: () => !terminal.hasFocus });
+  // On a Mac, ⌥Z types a character. Where that is a Z with an accent or an ASCII symbol ("ż" on a
+  // Polish keyboard, "<" on a Lithuanian one) people need it, so it is text and not the shortcut.
+  const typesText = (key) => /^[!-/:-@[-`{-~źżž]$/i.test(key);
+  registerKeybinding({ key: 'alt+z', command: 'editor.action.toggleWordWrap', when: (event) => !terminal.hasFocus && !typesText(event.key) });
   // These also exist as native menu accelerators; owning them here while the
   // editor has focus means a key press can never run them twice.
   registerKeybinding({ key: 'mod+f', command: 'editor.find', when: inEditor });

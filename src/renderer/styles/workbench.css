@@ -1597,15 +1597,16 @@ button.link:hover {
 
 /* =============================================== breakpoints and debug line */
 
+/* The marks sit on the first row of a wrapped line, next to its number. */
 .lh-breakpoint-gutter {
   width: 16px;
   cursor: pointer;
 }
 .lh-breakpoint-gutter .cm-gutterElement {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-rows: var(--editor-line-height);
+  place-items: center;
 }
 .lh-breakpoint {
   display: inline-block;
@@ -1631,7 +1632,8 @@ button.link:hover {
 }
 .lh-debug-arrow {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: var(--editor-line-height);
   display: flex;
   align-items: center;
   justify-content: center;

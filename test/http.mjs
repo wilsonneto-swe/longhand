@@ -177,6 +177,9 @@ await step('moves between requests: Alt+] / Alt+[ and Go to Request (Shift+Cmd/C
   await waitFor(async () => (await cursorLine()) === 14, 'next request again');
   await page.keyboard.press('Alt+BracketLeft');
   await waitFor(async () => (await cursorLine()) === 5, 'previous request');
+  // Option+5 types "[" on a German Mac: the app leaves it alone (a key it takes types nothing).
+  const taken = await page.evaluate(() => !document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '[', code: 'Digit5', altKey: true, bubbles: true, cancelable: true })));
+  assert.equal(taken, false, '"[" is text');
   await page.keyboard.press(`${mod}+Shift+o`);
   await page.waitForSelector('.quick-input-item');
   assert.deepEqual(await page.$$eval('.quick-input-item .quick-input-label', (els) => els.map((e) => e.textContent)), ['POST {{host}}/login', 'GET {{host}}/items?limit=2', 'GET {{host}}/greet', 'GET {{host}}/fail']);

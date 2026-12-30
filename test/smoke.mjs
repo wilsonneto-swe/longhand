@@ -276,6 +276,65 @@ await step('opens find with Cmd/Ctrl+F', async () => {
   assert.equal(await page.$('.cm-search'), null);
 });
 
+const isWrapped = (p) => p.evaluate(() => !!document.querySelector('.editor-container .cm-lineWrapping'));
+
+await step('long lines scroll behind an opaque gutter, and wrap with Alt+Z', async () => {
+  // Indented with spaces, and with a tab and a space (a row of a block comment).
+  const words = 'words of a line much longer than the editor is wide '.repeat(8);
+  fs.writeFileSync(path.join(workspace, 'long.js'), `if (true) {\n    f('${words}');\n}\n\t/*\n\t * ${words}\n\t */\n`);
+  await page.waitForSelector(`.tree-row[data-path$="${path.sep}long.js"]`, { timeout: 5000 });
+  await openFromExplorer('long.js');
+  const overflow = () => page.$eval('.editor-container .cm-scroller', (el) => el.scrollWidth - el.clientWidth);
+  assert.ok((await overflow()) > 0, 'the lines run off to the right');
+  // An alpha below 1 would show the text through the line numbers.
+  assert.match(await page.$eval('.editor-container .cm-gutters', (el) => getComputedStyle(el).backgroundColor), /^rgb\(/);
+
+  // Where the text of each long line starts, row by row.
+  const rowStarts = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.editor-container .cm-line')]
+        .filter((line) => line.textContent.includes('words of'))
+        .map((line) => {
+          const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode() && !texts.currentNode.data.trim());
+          const range = document.createRange();
+          range.setStart(texts.currentNode, texts.currentNode.data.search(/\S/));
+          range.setEndAfter(line.lastChild);
+          const rows = new Map();
+          for (const { top, left } of range.getClientRects()) rows.set(Math.round(top), Math.min(left, rows.get(Math.round(top)) ?? Infinity));
+          return [...rows.values()];
+        })
+    );
+  const before = await rowStarts();
+  await page.keyboard.press('Alt+z');
+  await waitFor(() => isWrapped(page), 'word wrap on');
+  assert.equal(await overflow(), 0, 'nothing off to the right');
+  const after = await rowStarts();
+  assert.equal(after.length, 2);
+  after.forEach((rows, i) => {
+    assert.ok(rows.length > 2, `rows: ${rows}`);
+    // The first row stays where it was; the next ones start under its text, not at the edge.
+    assert.ok(rows.every((left) => Math.abs(left - before[i][0]) < 1), `unwrapped at ${before[i][0]}, rows at ${rows}`);
+  });
+  await page.screenshot({ path: path.join(resultsDir, 'word-wrap.png') });
+
+  await openFromExplorer('hello.py');
+  assert.ok(await isWrapped(page), 'on in the other tabs too');
+  await page.keyboard.press('Alt+z');
+  await waitFor(async () => !(await isWrapped(page)), 'word wrap off');
+});
+
+await step('Option+Z on a Mac: a shortcut, unless the keyboard types a Z with an accent or an ASCII symbol', async () => {
+  // Whether the app takes the key (a key it leaves alone types its character).
+  const takes = (key) => page.evaluate((k) => !document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', { key: k, code: 'KeyZ', altKey: true, bubbles: true, cancelable: true })), key);
+  assert.equal(await takes('ż'), false, 'Polish');
+  assert.equal(await takes('<'), false, 'Lithuanian');
+  assert.equal(await isWrapped(page), false);
+  assert.equal(await takes('Ω'), true, 'most keyboards');
+  assert.ok(await isWrapped(page));
+  assert.equal(await takes('Ω'), true);
+});
+
 // --- Run Without Debugging (Ctrl+F5; F5 debugs, see debug.mjs) ---------------------
 
 const runOutput = (text, timeout = 15000) => waitFor(async () => (await terminalText()).includes(text), `run output "${text}"`, timeout);
@@ -376,6 +435,7 @@ if (!(await isVisible('#panel'))) await page.keyboard.press('Control+Backquote')
 await openFromExplorer('Program.cs');
 await waitFor(() => isVisible('#panel'), 'panel visible for screenshot');
 await page.screenshot({ path: path.join(resultsDir, 'workbench.png') });
+await page.keyboard.press('Alt+z'); // word wrap, for the next launch to restore
 
 await step('no errors in the renderer', async () => {
   assert.deepEqual(errors, []);
@@ -401,6 +461,7 @@ async function launch(profile, args = []) {
     assert.ok(tabs.includes('Program.cs') && tabs.includes('hello.py'), `tabs: ${tabs}`);
     assert.equal(await page2.textContent('.tab.active .tab-label'), 'Program.cs');
     assert.ok(await page2.evaluate(() => !!document.querySelector('#panel')?.checkVisibility()), 'panel restored');
+    assert.ok(await isWrapped(page2), 'word wrap restored');
   });
   await app2.close();
 }

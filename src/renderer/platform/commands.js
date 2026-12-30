@@ -32,7 +32,7 @@ export function executeCommand(id, ...args) {
 /**
  * key:  "mod+b", "ctrl+`", "ctrl+shift+`" ... `mod` is Cmd on macOS, Ctrl elsewhere.
  * mac:  optional macOS-specific key.
- * when: optional predicate; the binding only applies while it returns true.
+ * when: optional predicate, given the keydown event; the binding only applies while it returns true.
  */
 export function registerKeybinding({ key, mac, command, when, args }) {
   const k = isMac && mac ? mac : key;
@@ -100,7 +100,7 @@ window.addEventListener(
     // Later registrations win, like user keybindings overriding defaults.
     for (let i = keybindings.length - 1; i >= 0; i--) {
       const kb = keybindings[i];
-      if (kb.key !== key || (kb.when && !kb.when())) continue;
+      if (kb.key !== key || (kb.when && !kb.when(event))) continue;
       event.preventDefault();
       event.stopPropagation();
       lastKeybinding = { command: kb.command, time: performance.now() };

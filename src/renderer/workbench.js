@@ -11,11 +11,12 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/inter/latin-ext-400.css';
 import '@fontsource/inter/latin-ext-500.css';
 import '@fontsource/inter/latin-ext-600.css';
+// latin-ext first: the last file is the one CSS measures `ch` with, and only latin has a "0".
+import '@fontsource/jetbrains-mono/latin-ext-400.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-400-italic.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
-import '@fontsource/jetbrains-mono/latin-ext-400.css';
 import './styles/tokens.css';
 import './styles/workbench.css';
 
@@ -552,6 +553,7 @@ async function main() {
   registerCommand('editor.replace', () => editor.find());
   registerCommand('editor.toggleComment', () => editor.toggleComment());
   registerCommand('editor.gotoLine', () => editor.gotoLine());
+  registerCommand('editor.action.toggleWordWrap', () => flashStatus(`Word wrap ${editor.toggleWordWrap() ? 'on' : 'off'}`));
 
   // --- code intelligence (language servers) ---------------------------------------
 
@@ -1334,6 +1336,10 @@ async function main() {
   registerKeybinding({ key: 'ctrl+tab', command: 'workbench.action.nextEditor' });
   registerKeybinding({ key: 'ctrl+shift+tab', command: 'workbench.action.previousEditor' });
   registerKeybinding({ key: 'ctrl+g', command: 'editor.gotoLine', when: () => !terminal.hasFocus });
+  // On a Mac, ⌥Z types a character. Where that is a Z with an accent or an ASCII symbol ("ż" on a
+  // Polish keyboard, "<" on a Lithuanian one) people need it, so it is text and not the shortcut.
+  const typesText = (key) => /^[!-/:-@[-`{-~źżž]$/i.test(key);
+  registerKeybinding({ key: 'alt+z', command: 'editor.action.toggleWordWrap', when: (event) => !terminal.hasFocus && !typesText(event.key) });
   // These also exist as native menu accelerators; owning them here while the
   // editor has focus means a key press can never run them twice.
   registerKeybinding({ key: 'mod+f', command: 'editor.find', when: inEditor });

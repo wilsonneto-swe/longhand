@@ -28,7 +28,7 @@ bottom panel. It aims to be small, fast and readable, and to stay out of your wa
 
 | | |
 | --- | --- |
-| **Editor** | Tabs, a minimap, indent guides, a soft current-line band, bracket matching, folding, find and replace, multi-cursor. Line endings and BOMs are kept. Files reload when they change on disk. |
+| **Editor** | Tabs, a minimap, indent guides, a soft current-line band, bracket matching, folding, find and replace, multi-cursor, word wrap (`⌥Z`). Line endings and BOMs are kept. Files reload when they change on disk. |
 | **Code intelligence** | Completion, errors and warnings, hover, signatures, go to definition, references, rename and format, from real language servers (TypeScript and JavaScript with React, Python, C#, YAML, Dockerfile, `.env`). An **Outline** of the file and a breadcrumb that follows the cursor. |
 | **Search (`⌘K`)** | One palette for files (fuzzy), symbols (of the file, or the whole folder), text in every file (case, whole word, regular expressions) and commands. |
 | **Source control** | Staged and unstaged changes in the side bar, with stage, unstage, discard, commit and diffs. Branches and **worktrees** in the title bar, the status bar and the view. Discreet marks in the editor's gutter on the lines you added or changed. |
@@ -393,6 +393,7 @@ On Windows and Linux, `⌘` is `Ctrl`, `⌥` is `Alt` and `⇧` is `Shift`.
 | Close editor / next, previous editor | `⌘W` / `⌃Tab`, `⌃⇧Tab` |
 | Find / replace / go to line | `⌘F` / `⌥⌘F` / `⌃G` |
 | Toggle comment / trigger completion | `⌘/` / `⌃Space` |
+| Toggle word wrap | `⌥Z` |
 | Definition / references / rename / format | `F12` / `⇧F12` / `F2` / `⇧⌥F` |
 | Next problem | `F8` |
 | Debug / run / stop / restart | `F5` / `⌃F5` / `⇧F5` / `⇧⌘F5` |
@@ -466,7 +467,7 @@ src/
     platform/commands.js    command registry and keybinding service
     parts/                  layout, explorer, editor (tabs and one CodeMirror view), terminal,
                             problems, quick input
-    editor/                 the theme, languages, diffs
+    editor/                 the theme, languages, diffs, word wrap
     search/                 the ⌘K palette and its commands
     git/                    source control: its state, the view, the gutter marks
     lsp/                    the language server client, .env checks
@@ -513,8 +514,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made.
 `npm test` runs eleven suites, each against a copy of `test/fixtures/sample-project` or a fixture of
 its own, with the real language servers, debuggers and databases:
 
-- `smoke.mjs`: explorer, highlighting, completion, shortcuts, terminal, running, reloading from
-  disk, restoring the session, the empty window;
+- `smoke.mjs`: explorer, highlighting, completion, shortcuts, long lines and word wrap, terminal,
+  running, reloading from disk, restoring the session, the empty window;
 - `languages.mjs`: TypeScript, Python, YAML, Dockerfile, `.env`, C#, the Problems panel;
 - `debug.mjs`: Python, Node.js/TypeScript and .NET, several sessions at once, attaching;
 - `http.mjs`: `.http` files against a local server, environments, cancelling, the agent tools;

@@ -114,7 +114,8 @@ Both fonts are bundled with the app (no network).
 ### Editor panel
 - Tab strip 44px: pill tabs 32px tall, radius 10. Active: `--control-active` with the tab shadow, white text, close ×. Inactive: transparent, `--text-muted`; unsaved: a dot.
 - Breadcrumb 30px, 12px muted, chevron separators, the symbol at the cursor in `--text`.
-- Gutter: line numbers 46px wide, then the change marks (3px bars: teal added, blue changed; a pencil notch where lines were deleted), then the fold chevrons.
+- Gutter: line numbers 46px wide, then the change marks (3px bars: teal added, blue changed; a pencil notch where lines were deleted), then the fold chevrons. Opaque (`--panel`): long lines scroll behind it.
+- Word wrap (`⌥Z`): the rows after the first keep the line's indentation; the gutter's number and marks sit on the first row.
 - Current line: a band `rgba(125,166,255,.09)` with `inset 0 0 0 1px rgba(125,166,255,.12)`, radius 7, 8px in from the panel's edge.
 - Indent guides 1px `rgba(255,255,255,.07)`; the current block's in `rgba(125,166,255,.45)`.
 - Minimap 76px with a 1px left separator; its viewport box `rgba(255,255,255,.05)`, radius 5.

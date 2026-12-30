@@ -81,13 +81,14 @@ export const longhandTheme = EditorView.theme(
     '.cm-placeholder': { color: 'var(--text-muted)', fontStyle: 'italic' },
 
     // Gutters: 46px of line numbers (current one brighter), then the fold chevrons, which
-    // show on hover. The band starts 8px from the panel's edge.
-    '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--text-muted)', border: 'none', paddingLeft: '8px' },
+    // show on hover. The band starts 8px from the panel's edge. Opaque, because long lines
+    // scroll behind them.
+    '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--text-muted)', border: 'none', paddingLeft: '8px' },
     '.cm-activeLineGutter': { backgroundColor: BAND, color: 'var(--text)' },
     '.cm-gutter:first-child .cm-activeLineGutter': { borderRadius: '7px 0 0 7px', boxShadow: `inset 1px 0 0 ${RING}, inset 0 1px 0 ${RING}, inset 0 -1px 0 ${RING}` },
     '.cm-gutter:not(:first-child) .cm-activeLineGutter': { boxShadow: `inset 0 1px 0 ${RING}, inset 0 -1px 0 ${RING}` },
     '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 12px', minWidth: '46px', fontSize: '13px', fontVariantNumeric: 'tabular-nums' },
-    '.cm-foldGutter .cm-gutterElement': { width: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' },
+    '.cm-foldGutter .cm-gutterElement': { width: '16px', display: 'grid', gridTemplateRows: 'var(--editor-line-height)', placeItems: 'center', color: 'var(--text-muted)' },
     '.cm-foldGutter .cm-gutterElement .codicon': { fontSize: '13px', opacity: '0', transition: 'opacity 0.15s', cursor: 'pointer' },
     '.cm-gutters:hover .cm-foldGutter .cm-gutterElement .codicon, .cm-foldGutter .cm-gutterElement .codicon-chevron-right': { opacity: '1' },
     '.cm-foldPlaceholder': { backgroundColor: 'rgba(255, 255, 255, 0.06)', border: 'none', borderRadius: '6px', color: 'var(--text-muted)', padding: '0 6px', margin: '0 2px' },

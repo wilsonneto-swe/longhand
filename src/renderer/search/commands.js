@@ -24,6 +24,7 @@ export const PALETTE_COMMANDS = [
   ['View', 'workbench.actions.view.problems', 'Problems', 'warning'],
   ['View', 'workbench.debug.action.toggleRepl', 'Debug Console', 'debug-console'],
   ['View', 'http.showPanel', 'HTTP Results', 'globe'],
+  ['View', 'editor.action.toggleWordWrap', 'Toggle Word Wrap', 'word-wrap'],
   ['View', 'workbench.action.nextEditor', 'Next Editor', 'arrow-right'],
   ['View', 'workbench.action.previousEditor', 'Previous Editor', 'arrow-left'],
   // go

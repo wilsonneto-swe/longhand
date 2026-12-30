@@ -112,6 +112,8 @@ function buildMenu({ agentConnections = () => true, setAgentConnections = () => 
           ],
         },
         { type: 'separator' },
+        command('Toggle Word Wrap', 'editor.action.toggleWordWrap', 'Alt+Z'),
+        { type: 'separator' },
         { role: 'reload', label: 'Reload Window' },
         { role: 'toggleDevTools' },
       ],

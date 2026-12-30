@@ -27,12 +27,15 @@ import { languageForFile, iconForFile, detectIndentation, PLAIN_TEXT } from '../
 import { basename, dirname, join, isEqualOrParent } from '../platform/path.js';
 import { annotationField, setAnnotations, annotationRange } from '../annotations/decorations.js';
 import { diffExtensions, normalizeText } from '../editor/diff.js';
+import { wordWrap } from '../editor/wrap.js';
 
 const api = window.longhand;
 const languageConf = new Compartment();
 const indentConf = new Compartment();
 // Language features (completion, hover, diagnostics...) of a text tab, set by lsp/client.js.
 const featuresConf = new Compartment();
+const wrapConf = new Compartment();
+const WRAP_KEY = 'longhand.wordWrap';
 
 function indentExtensions({ useTabs, size }) {
   return [indentUnit.of(useTabs ? '\t' : ' '.repeat(size)), EditorState.tabSize.of(size)];
@@ -91,7 +94,8 @@ export class EditorPart {
     this.customEl = document.getElementById('editor-view');
     this.watermarkEl = document.getElementById('watermark');
 
-    this.baseExtensions = [
+    this.wordWrap = localStorage.getItem(WRAP_KEY) === 'on';
+    this.sharedExtensions = [
       // Gutters follow this order: breakpoints (passed in) left of the line numbers.
       extensions,
       lineNumbers(),
@@ -152,6 +156,11 @@ export class EditorPart {
   }
 
   // --- state helpers ------------------------------------------------------
+
+  /** What every state starts with: the shared extensions, and word wrap as it is set now. */
+  get baseExtensions() {
+    return [this.sharedExtensions, wrapConf.of(this.wordWrap ? wordWrap : [])];
+  }
 
   stateOf(tab) {
     return tab === this.active ? this.view.state : tab.state;
@@ -800,6 +809,18 @@ export class EditorPart {
 
   toggleComment() {
     this.withTextEditor(toggleComment);
+  }
+
+  /** Word wrap on or off, in every tab and in the ones opened later (kept between sessions). */
+  toggleWordWrap() {
+    this.wordWrap = !this.wordWrap;
+    localStorage.setItem(WRAP_KEY, this.wordWrap ? 'on' : 'off');
+    const wrap = wrapConf.reconfigure(this.wordWrap ? wordWrap : []);
+    for (const tab of this.tabs) {
+      // The first line on screen stays there while the heights change.
+      this.updateTab(tab, { effects: tab === this.active ? [wrap, this.view.scrollSnapshot()] : wrap });
+    }
+    return this.wordWrap;
   }
 
   focus() {
